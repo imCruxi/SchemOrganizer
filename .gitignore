@@ -1,0 +1,10 @@
+# datos del usuario (portable)
+data/
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+# PyInstaller
+build/
+dist/
+*.spec
