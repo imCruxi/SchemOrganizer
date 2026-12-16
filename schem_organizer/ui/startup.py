@@ -5,8 +5,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QLocale, QUrl
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDialog, QLabel,
-                               QMessageBox, QVBoxLayout)
+from PySide6.QtWidgets import QDialog, QFileDialog
 
 from ..core import i18n
 from ..core.categories import CategoryFileError, ExternalEditError
@@ -14,7 +13,9 @@ from ..core.i18n import tr
 from ..core.organizer import Organizer
 from ..core.scanner import list_disk
 from .changes_dialogs import FileChangesDialog, FolderChangesDialog
-from .widgets import Progress, ask_conflict, warn
+from .theme import C
+from .widgets import (CheckCard, Dialog, Progress, ask_conflict, combo, label, question, warn,
+                      warn_box)
 
 
 def choose_language(settings, force=False):
@@ -22,56 +23,58 @@ def choose_language(settings, force=False):
     if settings["language"] in langs and not force:
         i18n.load(settings["language"])
         return
-    dlg = QDialog()
-    dlg.setWindowTitle("Schem Organizer")
-    v = QVBoxLayout(dlg)
-    v.addWidget(QLabel("Idioma / Language"))
-    combo = QComboBox()
-    for code, name in langs.items():
-        combo.addItem(name, code)
     system = QLocale.system().name().split("_")[0]  # idioma del sistema, ej: "es"
-    combo.setCurrentIndex(max(combo.findData(system), 0))
-    v.addWidget(combo)
-    buttons = QDialogButtonBox(QDialogButtonBox.Ok)
-    buttons.accepted.connect(dlg.accept)
-    v.addWidget(buttons)
+    dlg = Dialog(None, "Schem Organizer", "folder", width=380)
+    dlg.section("Idioma / Language")
+    c = combo(list(langs.items()), system if system in langs else i18n.FALLBACK)
+    dlg.body.addWidget(c)
+    dlg.add_button("OK", "primary", slot=dlg.accept, default=True)
     dlg.exec()
-    settings["language"] = combo.currentData() or i18n.FALLBACK
+    settings["language"] = c.currentData() or i18n.FALLBACK
     i18n.load(settings["language"])
 
 
 def ask_folder(parent=None) -> Path | None:
-    QMessageBox.information(parent, "Schem Organizer", tr("start.pick_folder"))
+    dlg = Dialog(parent, tr("start.pick_title"), "folder", width=460)
+    dlg.body.addWidget(label(tr("start.pick_folder"), wrap=True))
+    dlg.add_button(tr("ui.cancel"), slot=dlg.reject)
+    dlg.add_button(tr("pick.choose_btn"), "primary", "folder", slot=dlg.accept, default=True)
+    if dlg.exec() != QDialog.Accepted:
+        return None
     folder = QFileDialog.getExistingDirectory(parent, tr("start.pick_title"))
     if not folder:
         return None
     path = Path(folder)
-    if path.name.lower() != "schematics":
-        answer = QMessageBox.question(parent, "Schem Organizer",
-                                      tr("start.not_schematics", name=path.name))
-        if answer != QMessageBox.Yes:
-            return ask_folder(parent)
+    if path.name.lower() != "schematics" and not question(parent, tr("start.not_schematics", name=path.name)):
+        return ask_folder(parent)
     return path
 
 
 def _first_run(parent, path: Path):
     """Primera vez con esta carpeta. Devuelve Organizer, "other" o None (salir)."""
     dirs, files = list_disk(path)
+    dlg = Dialog(parent, tr("first.title"), "folder", width=500)
     if dirs or files:
-        box = QMessageBox(parent)
-        box.setIcon(QMessageBox.Information)
-        box.setWindowTitle("Schem Organizer")
-        box.setText(tr("first.not_empty", files=len(files), dirs=len(dirs)))
-        b_go = box.addButton(tr("first.continue"), QMessageBox.AcceptRole)
-        b_other = box.addButton(tr("first.other"), QMessageBox.ActionRole)
-        box.addButton(tr("first.quit"), QMessageBox.RejectRole)
-        box.exec()
-        if box.clickedButton() is b_other:
-            return "other"
-        if box.clickedButton() is not b_go:
-            return None
-    answer = QMessageBox.question(parent, "Schem Organizer", tr("first.default_tree"))
-    return Organizer.create(path, answer == QMessageBox.Yes)
+        dlg.body.addWidget(warn_box(tr("first.warn", files=len(files), dirs=len(dirs))))
+    else:
+        dlg.body.addWidget(label(tr("first.empty"), "sub", wrap=True))
+    tree = CheckCard(tr("first.tree"), tr("first.tree_sub"), checked=True)
+    dlg.body.addWidget(tree)
+    choice = ["quit"]
+
+    def pick(value):
+        choice[0] = value
+        dlg.accept()
+
+    dlg.add_button(tr("first.quit"), "ghost", slot=dlg.reject)
+    dlg.add_button(tr("first.other"), slot=lambda: pick("other"))
+    dlg.add_button(tr("first.continue2"), "primary", slot=lambda: pick("go"), default=True)
+    dlg.exec()
+    if choice[0] == "other":
+        return "other"
+    if choice[0] != "go":
+        return None
+    return Organizer.create(path, tree.isChecked())
 
 
 def open_organizer(settings, parent=None) -> Organizer | None:
@@ -90,14 +93,11 @@ def open_organizer(settings, parent=None) -> Organizer | None:
             org = Organizer.open(path)
         except CategoryFileError as e:
             from ..core.profiles import Profile
-            box = QMessageBox(parent)
-            box.setIcon(QMessageBox.Critical)
-            box.setWindowTitle("Schem Organizer")
-            box.setText(tr("yaml.broken", error=str(e)))
-            b_open = box.addButton(tr("yaml.open"), QMessageBox.AcceptRole)
-            box.addButton(tr("first.quit"), QMessageBox.RejectRole)
-            box.exec()
-            if box.clickedButton() is b_open:
+            dlg = Dialog(parent, "categories.yaml", "alert", width=500, icon_color=C["danger"])
+            dlg.body.addWidget(label(tr("yaml.broken", error=str(e)), wrap=True))
+            dlg.add_button(tr("first.quit"), slot=dlg.reject)
+            dlg.add_button(tr("yaml.open"), "primary", "edit", slot=dlg.accept, default=True)
+            if dlg.exec() == QDialog.Accepted:
                 QDesktopServices.openUrl(QUrl.fromLocalFile(str(Profile(path).categories_file)))
             return None
         if org is None:

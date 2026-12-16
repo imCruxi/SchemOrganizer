@@ -22,7 +22,6 @@ Detecta dos tipos de cambios:
 """
 import os
 import sys
-from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 

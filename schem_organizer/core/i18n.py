@@ -6,7 +6,6 @@ data/lang/<idioma>.json, sus textos reemplazan a los incluidos
 (así cualquiera puede corregir o añadir un idioma sin tocar el código).
 """
 import json
-from pathlib import Path
 
 from ..paths import RESOURCES, data_dir
 

@@ -2,60 +2,30 @@
 Diálogos que aparecen al iniciar (o al reescanear) cuando el programa
 detecta cambios que no hizo él. Cada fila tiene una lista de acciones.
 """
-from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QHeaderView, QLabel,
-                               QTableWidget, QTableWidgetItem, QVBoxLayout)
-
 from ..core.categories import parent_of
 from ..core.i18n import tr
+from .widgets import Dialog, ElidedLabel, Table, combo, label
 
 
-class _ChangesDialog(QDialog):
-    def __init__(self, parent, title, intro, headers):
-        super().__init__(parent)
-        self.setWindowTitle(title)
-        self.resize(1000, 520)
-        layout = QVBoxLayout(self)
-        lbl = QLabel(intro)
-        lbl.setWordWrap(True)
-        layout.addWidget(lbl)
-        self.table = QTableWidget(0, len(headers))
-        self.table.setHorizontalHeaderLabels(headers)
-        self.table.verticalHeader().setVisible(False)
-        self.table.setEditTriggers(QTableWidget.NoEditTriggers)
-        self.table.horizontalHeader().setSectionResizeMode(len(headers) - 2, QHeaderView.Stretch)
-        layout.addWidget(self.table)
-        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        buttons.button(QDialogButtonBox.Ok).setText(tr("changes.apply"))
-        buttons.button(QDialogButtonBox.Cancel).setText(tr("changes.later_all"))
-        buttons.accepted.connect(self.accept)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+class _ChangesDialog(Dialog):
+    def __init__(self, parent, title, icon_name, intro, columns, width):
+        super().__init__(parent, title, icon_name, sub=intro, width=width)
+        self.table = Table(columns, max_height=420)
+        self.body.addWidget(self.table, 1)
         self.combos = []
+        self.add_button(tr("changes.later_all"), "ghost", slot=self.reject)
+        self.add_button(tr("changes.apply2"), "primary", "check", slot=self.accept, default=True)
 
-    def add_row(self, cells: list[str], actions: list[tuple[str, str]], default: str):
-        r = self.table.rowCount()
-        self.table.insertRow(r)
-        for c, text in enumerate(cells):
-            item = QTableWidgetItem(text)
-            item.setToolTip(text)
-            self.table.setItem(r, c, item)
-        combo = QComboBox()
-        for value, label in actions:
-            combo.addItem(label, value)
-        combo.setCurrentIndex(max(combo.findData(default), 0))
-        self.table.setCellWidget(r, len(cells), combo)
-        self.combos.append(combo)
-
-    def finish(self):
-        self.table.resizeColumnsToContents()
-        self.table.horizontalHeader().setSectionResizeMode(
-            self.table.columnCount() - 2, QHeaderView.Stretch)
+    def add_row(self, cells, actions: list[tuple[str, str]], default: str):
+        c = combo(actions, default)
+        self.table.add_row(cells + [c])
+        self.combos.append(c)
 
 
 class FolderChangesDialog(_ChangesDialog):
     def __init__(self, parent, changes):
-        super().__init__(parent, tr("fc.title"), tr("fc.intro"),
-                         [tr("fc.change"), tr("fc.action")])
+        super().__init__(parent, tr("fc.title"), "refresh", tr("fc.sub"),
+                         [(tr("fc.change"), 0), (tr("fc.action"), 260)], 720)
         self.changes = changes
         disk_new = [c.path for c in changes if c.kind == "disk_added"]
         yaml_new = [c.path for c in changes if c.kind == "yaml_added"]
@@ -76,17 +46,16 @@ class FolderChangesDialog(_ChangesDialog):
                 actions = [("accept", tr("fc.disk_added_ok")), ("later", tr("fc.later"))]
             else:  # yaml_added
                 actions = [("accept", tr("fc.yaml_added_ok")), ("reject", tr("fc.yaml_added_undo"))]
-            self.add_row([text], actions, "accept")
-        self.finish()
+            self.add_row([label(text, wrap=True)], actions, "accept")
 
     def decisions(self):
-        return [(ch, combo.currentData()) for ch, combo in zip(self.changes, self.combos)]
+        return [(ch, c.currentData()) for ch, c in zip(self.changes, self.combos)]
 
 
 class FileChangesDialog(_ChangesDialog):
     def __init__(self, parent, changes, org):
-        super().__init__(parent, tr("fic.title"), tr("fic.intro"),
-                         [tr("fic.file"), tr("fic.change"), tr("fc.action")])
+        super().__init__(parent, tr("fic.title"), "file", tr("fic.intro"),
+                         [(tr("fic.file"), 200), (tr("fic.change"), 0), (tr("fc.action"), 240)], 800)
         self.changes = changes
         for ch in changes:
             name = ch.rel_path.rsplit("/", 1)[-1]
@@ -101,8 +70,7 @@ class FileChangesDialog(_ChangesDialog):
                 actions = [("accept", tr("fic.accept")), ("revert", tr("fic.revert")),
                            ("later", tr("fc.later"))]
                 default = "accept"
-            self.add_row([name, text], actions, default)
-        self.finish()
+            self.add_row([ElidedLabel(name, "mono"), label(text, wrap=True)], actions, default)
 
     def decisions(self):
-        return [(ch, combo.currentData()) for ch, combo in zip(self.changes, self.combos)]
+        return [(ch, c.currentData()) for ch, c in zip(self.changes, self.combos)]

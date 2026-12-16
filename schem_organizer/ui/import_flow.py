@@ -9,77 +9,111 @@ Flujo al arrastrar schems al programa:
                                  otra carpeta, carpeta nueva u omitir)
   3. SummaryDialog: resumen final de dónde fue cada archivo.
 """
+from dataclasses import dataclass
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFrame, QGridLayout, QGroupBox,
-                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton,
-                               QScrollArea, QTableWidget, QTableWidgetItem, QVBoxLayout,
-                               QWidget)
+from PySide6.QtGui import QFontMetrics
+from PySide6.QtWidgets import (QDialog, QFrame, QGridLayout, QHBoxLayout, QPushButton,
+                               QScrollArea, QVBoxLayout, QWidget)
 
-from ..core.categories import ExternalEditError, valid_folder_name
+from ..core.categories import ExternalEditError, parent_of, valid_folder_name
 from ..core.file_ops import is_schematic
 from ..core.i18n import tr
-from .widgets import CategoryCombo, ask_conflict, info, warn
+from .theme import C
+from .widgets import (CategoryPicker, Dialog, ElidedLabel, Pill, Table, ask_conflict, button,
+                      hbox, icon_label, label, line_edit, right, set_error, warn)
+
+
+def nice(path: str) -> str:
+    """"Redstone/Storage" -> "Redstone / Storage"."""
+    return path.replace("/", " / ")
 
 
 # =========================================================================== 1
-class DescribeDialog(QDialog):
+class DescribeDialog(Dialog):
     def __init__(self, parent, files: list[Path], paths: list[str]):
-        super().__init__(parent)
-        self.setWindowTitle(tr("describe.title"))
-        self.resize(820, min(160 + 70 * len(files), 700))
+        super().__init__(parent, tr("describe.title"), "file", sub=tr("describe.sub"), width=820)
         self.rows = []
-
-        layout = QVBoxLayout(self)
-        layout.addWidget(QLabel(tr("describe.help")))
+        self.body.addWidget(label(tr("describe.help"), "help", wrap=True))
 
         inner = QWidget()
         grid = QGridLayout(inner)
-        grid.addWidget(QLabel("<b>" + tr("describe.file") + "</b>"), 0, 0)
-        grid.addWidget(QLabel("<b>" + tr("describe.category") + "</b>"), 0, 1)
-        grid.addWidget(QLabel("<b>" + tr("describe.description") + "</b>"), 0, 2)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setHorizontalSpacing(10)
+        grid.setVerticalSpacing(10)
+        for col, key in enumerate(("describe.file", "describe.category", "describe.description")):
+            grid.addWidget(label(tr(key), "help"), 0, col)
         for i, f in enumerate(files, start=1):
-            name = QLabel(f.name)
-            name.setToolTip(str(f))
-            combo = CategoryCombo(paths, tr("describe.no_category"))
-            text = QLineEdit()
-            text.setPlaceholderText(tr("describe.placeholder"))
+            name = QWidget()
+            name.setLayout(hbox(icon_label("file", C["muted"], 14), (ElidedLabel(f.name, "mono"), 1),
+                                spacing=6))
+            name.setFixedWidth(200)
+            picker = CategoryPicker(paths, tr("describe.no_category"))
+            picker.setFixedWidth(230)
+            text = line_edit(placeholder=tr("describe.placeholder"))
             grid.addWidget(name, i, 0)
-            grid.addWidget(combo, i, 1)
+            grid.addWidget(picker, i, 1)
             grid.addWidget(text, i, 2)
-            self.rows.append((f, combo, text))
+            self.rows.append((f, picker, text))
         grid.setColumnStretch(2, 1)
         grid.setRowStretch(len(files) + 1, 1)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
         scroll.setWidget(inner)
-        layout.addWidget(scroll)
+        scroll.setMinimumHeight(min(28 + 42 * len(files), 420))
+        self.body.addWidget(scroll, 1)
+        self.error = label("", "error")
+        self.error.hide()
+        self.body.addWidget(self.error)
 
-        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        buttons.accepted.connect(self._check)
-        buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+        n = len(files)
+        self.add_button(tr("ui.cancel"), slot=self.reject)
+        self.add_button(tr("describe.organize1") if n == 1 else tr("describe.organize", n=n),
+                        "primary", "check", slot=self._check, default=True)
         if self.rows:
             self.rows[0][2].setFocus()
 
     def _check(self):
-        missing = [t for _f, _c, t in self.rows if not t.text().strip()]
-        for _f, _c, t in self.rows:
-            t.setStyleSheet("border: 1px solid #d33;" if t in missing else "")
+        missing = [t for _f, _p, t in self.rows if not t.text().strip()]
+        for _f, _p, t in self.rows:
+            set_error(t, t in missing)
         if missing:
-            warn(self, tr("describe.missing"))
+            self.error.setText(tr("describe.missing"))
+            self.error.show()
             missing[0].setFocus()
             return
         self.accept()
 
     def entries(self):
-        return [(f, c.path() or None, t.text().strip()) for f, c, t in self.rows]
+        return [(f, p.path() or None, t.text().strip()) for f, p, t in self.rows]
 
 
 # =========================================================================== 2
-class ChooseDialog(QDialog):
+class _Candidate(QPushButton):
+    """Botón grande con la ruta de la carpeta y una etiqueta (probable / posible)."""
+
+    def __init__(self, path: str, level: str, tone: str):
+        super().__init__()
+        self.setObjectName("cand")
+        self.setCheckable(True)
+        self.setAutoExclusive(True)
+        self.setFixedHeight(40)
+        self.setCursor(Qt.PointingHandCursor)
+        h = QHBoxLayout(self)
+        h.setContentsMargins(12, 0, 12, 0)
+        h.setSpacing(10)
+        parts = [icon_label("folder", C["muted"], 15), ElidedLabel(nice(path)), Pill(level, tone)]
+        for w in parts:
+            w.setAttribute(Qt.WA_TransparentForMouseEvents)  # el clic lo recibe el botón
+        h.addWidget(parts[0])
+        h.addWidget(parts[1], 1)
+        h.addWidget(parts[2])
+
+
+class ChooseDialog(Dialog):
     """El programa no está seguro: el usuario decide.
 
     Al cerrar, self.action es:
@@ -89,98 +123,108 @@ class ChooseDialog(QDialog):
     """
 
     def __init__(self, parent, org, filename: str, description: str, result):
-        super().__init__(parent)
+        super().__init__(parent, tr("choose.title2"), "info",
+                         sub=tr("choose.quote", text=description), width=600)
         self.org = org
         self.action, self.category, self.extra = "skip", "", ""
-        self.setWindowTitle(tr("choose.title"))
-        self.setMinimumWidth(640)
-        layout = QVBoxLayout(self)
+        self.selected = result.best
 
-        if result.suggest_parent:
-            head = QLabel(tr("choose.header_suggest", name=filename, text=description,
-                             best=result.best))
-        else:
-            head = QLabel(tr("choose.header", name=filename, text=description,
-                             pct=round(result.confidence * 100)))
-        head.setWordWrap(True)
-        layout.addWidget(head)
+        # --- archivo + confianza
+        pct = round(result.confidence * 100)
+        file_row = QFrame()
+        file_row.setObjectName("fileRow")
+        file_row.setFixedHeight(40)
+        h = hbox(icon_label("file", C["muted"], 15), (ElidedLabel(filename, "mono"), 1),
+                 Pill(tr("choose.confidence", n=pct), "mid" if pct >= 60 else "lo"), spacing=10)
+        h.setContentsMargins(12, 0, 12, 0)
+        file_row.setLayout(h)
+        self.body.addWidget(file_row)
 
         # --- sugerencia de subcarpeta nueva
+        self.suggest_name = None
         if result.suggest_parent:
-            box = QGroupBox(tr("choose.suggest_title"))
+            box = QFrame()
+            box.setObjectName("suggestBox")
             v = QVBoxLayout(box)
-            lbl = QLabel(tr("choose.suggest_text", parent=result.suggest_parent,
-                            words=", ".join(result.unexplained)))
-            lbl.setWordWrap(True)
-            v.addWidget(lbl)
-            h = QHBoxLayout()
-            self.suggest_name = QLineEdit(result.suggest_name)
-            btn = QPushButton(tr("choose.create_use"))
-            btn.clicked.connect(lambda: self._create(result.suggest_parent, self.suggest_name.text()))
-            h.addWidget(self.suggest_name)
-            h.addWidget(btn)
-            v.addLayout(h)
-            layout.addWidget(box)
+            v.setContentsMargins(12, 12, 12, 12)
+            v.setSpacing(8)
+            title = label(tr("choose.suggest_head", parent=nice(result.suggest_parent)), wrap=True)
+            title.setObjectName("suggestTitle")
+            v.addLayout(hbox(icon_label("sparkle", C["accent_ink"], 15), (title, 1), spacing=6))
+            v.addWidget(label(tr("choose.unknown_words", words=", ".join(result.unexplained)),
+                              "help", wrap=True))
+            self.suggest_name = line_edit(result.suggest_name)
+            v.addLayout(hbox((self.suggest_name, 1), button(
+                tr("choose.create_use"), "primary",
+                slot=lambda: self._create(result.suggest_parent, self.suggest_name.text()))))
+            self.body.addWidget(box)
 
         # --- 3 carpetas más probables
-        box = QGroupBox(tr("choose.top3"))
-        v = QVBoxLayout(box)
+        self.section(tr("choose.top3"))
         top = result.candidates[:3]
         if not top:
-            v.addWidget(QLabel(tr("choose.no_idea")))
-        for cand in top:
-            btn = QPushButton(cand.path)
-            btn.setStyleSheet("text-align: left; padding: 6px;")
-            btn.clicked.connect(lambda _=False, p=cand.path: self._use(p))
-            v.addWidget(btn)
-        layout.addWidget(box)
+            self.body.addWidget(label(tr("choose.no_idea"), "help"))
+        levels = (("choose.probable", "mid"), ("choose.possible", "neu"), ("choose.unlikely", "neu"))
+        cands = QVBoxLayout()
+        cands.setSpacing(6)
+        for cand, (key, tone) in zip(top, levels):
+            b = _Candidate(cand.path, tr(key), tone)
+            b.setChecked(cand.path == self.selected)
+            b.clicked.connect(lambda _=False, p=cand.path: self._select(p))
+            cands.addWidget(b)
+        self.body.addLayout(cands)
 
         # --- añadir descripción
-        box = QGroupBox(tr("choose.more_title"))
-        h = QHBoxLayout(box)
-        self.more = QLineEdit()
-        self.more.setPlaceholderText(tr("choose.more_placeholder"))
-        btn = QPushButton(tr("choose.retry"))
-        btn.clicked.connect(self._retry)
+        self.section(tr("choose.more_title"))
+        self.more = line_edit(placeholder=tr("choose.more_placeholder"))
         self.more.returnPressed.connect(self._retry)
-        h.addWidget(self.more)
-        h.addWidget(btn)
-        layout.addWidget(box)
+        self.body.addLayout(hbox((self.more, 1), button(tr("choose.analyze"), icon_name="refresh",
+                                                        slot=self._retry)))
 
-        # --- otra carpeta existente
-        box = QGroupBox(tr("choose.other_title"))
-        h = QHBoxLayout(box)
-        self.other = CategoryCombo(org.tree.paths())
+        # --- otra carpeta / carpeta nueva (ocultas hasta pulsar "Otra carpeta…")
+        self.other_box = QWidget()
+        ov = QVBoxLayout(self.other_box)
+        ov.setContentsMargins(0, 0, 0, 0)
+        ov.setSpacing(10)
+        ov.addWidget(label(tr("choose.other_title"), "label"))
+        self.other = CategoryPicker(org.tree.paths())
         if result.best:
             self.other.set_path(result.best)
-        btn = QPushButton(tr("choose.use"))
-        btn.clicked.connect(lambda: self._use(self.other.path()))
-        h.addWidget(self.other, 1)
-        h.addWidget(btn)
-        layout.addWidget(box)
-
-        # --- carpeta nueva
-        box = QGroupBox(tr("choose.new_title"))
-        h = QHBoxLayout(box)
-        self.new_parent = CategoryCombo(org.tree.paths(), tr("choose.root"))
+        ov.addLayout(hbox((self.other, 1), button(tr("choose.use"),
+                                                  slot=lambda: self._use(self.other.path()))))
+        ov.addWidget(label(tr("choose.new_title"), "label"))
+        self.new_parent = CategoryPicker(org.tree.paths(), tr("choose.root"))
         if result.best:
             self.new_parent.set_path(result.best)
-        self.new_name = QLineEdit()
-        self.new_name.setPlaceholderText(tr("choose.new_name"))
-        btn = QPushButton(tr("choose.create_use"))
-        btn.clicked.connect(lambda: self._create(self.new_parent.path(), self.new_name.text()))
-        h.addWidget(QLabel(tr("choose.inside")))
-        h.addWidget(self.new_parent, 1)
-        h.addWidget(self.new_name, 1)
-        h.addWidget(btn)
-        layout.addWidget(box)
+        self.new_name = line_edit(placeholder=tr("choose.new_name"))
+        ov.addLayout(hbox((self.new_parent, 1), (self.new_name, 1), button(
+            tr("choose.create_use"),
+            slot=lambda: self._create(self.new_parent.path(), self.new_name.text()))))
+        self.other_box.hide()
+        self.body.addWidget(self.other_box)
 
-        skip = QPushButton(tr("choose.skip"))
-        skip.clicked.connect(self.reject)
-        row = QHBoxLayout()
-        row.addStretch()
-        row.addWidget(skip)
-        layout.addLayout(row)
+        self.add_button(tr("choose.skip"), "ghost", slot=self.reject)
+        self.add_button(tr("choose.other_btn"), slot=self._toggle_other)
+        self.use_btn = self.add_button("", "primary", "check", slot=lambda: self._use(self.selected))
+        self._update_use()
+        (self.suggest_name or self.more).setFocus()
+
+    def _select(self, path):
+        self.selected = path
+        self._update_use()
+
+    def _update_use(self):
+        self.use_btn.setEnabled(bool(self.selected))
+        if self.selected:  # si la ruta es larga se corta por la izquierda: se ve la carpeta final
+            short = QFontMetrics(self.use_btn.font()).elidedText(nice(self.selected), Qt.ElideLeft, 240)
+            self.use_btn.setText(tr("choose.use_sel", path=short))
+            self.use_btn.setToolTip(nice(self.selected))
+        else:
+            self.use_btn.setText(tr("choose.use"))
+
+    def _toggle_other(self):
+        self.other_box.setVisible(not self.other_box.isVisible())
+        self.resize(self.width(), self.sizeHint().height())
 
     def _use(self, path):
         if path:
@@ -191,6 +235,8 @@ class ChooseDialog(QDialog):
         if self.more.text().strip():
             self.action, self.extra = "retry", self.more.text().strip()
             self.accept()
+        else:
+            self.more.setFocus()
 
     def _create(self, parent_path, name):
         name = name.strip()
@@ -216,53 +262,73 @@ def create_category(parent, org, path) -> bool:
 
 
 # =========================================================================== 3
-class SummaryDialog(QDialog):
-    def __init__(self, parent, rows: list[tuple[str, str, str, str]]):
-        super().__init__(parent)
-        self.setWindowTitle(tr("summary.title"))
-        self.resize(900, min(180 + 32 * len(rows), 640))
-        layout = QVBoxLayout(self)
-        table = QTableWidget(len(rows), 4)
-        table.setHorizontalHeaderLabels([tr("summary.file"), tr("summary.result"),
-                                         tr("summary.how"), tr("summary.destination")])
-        table.verticalHeader().setVisible(False)
-        table.setEditTriggers(QTableWidget.NoEditTriggers)
-        for r, values in enumerate(rows):
-            for c, v in enumerate(values):
-                table.setItem(r, c, QTableWidgetItem(v))
-        table.horizontalHeader().setSectionResizeMode(3, QHeaderView.Stretch)
-        table.resizeColumnsToContents()
-        layout.addWidget(table)
-        ok = QDialogButtonBox(QDialogButtonBox.Ok)
-        ok.accepted.connect(self.accept)
-        layout.addWidget(ok)
+@dataclass
+class Row:
+    name: str
+    mode: str                 # copy, move, none, skipped, error
+    auto: bool
+    confidence: float = 0.0
+    dst: str = ""             # ruta relativa del archivo colocado (o el texto del error)
+
+
+class SummaryDialog(Dialog):
+    def __init__(self, parent, rows: list[Row]):
+        n = sum(r.mode in ("copy", "move", "none") for r in rows)
+        counts = tr("summary.counts", c=sum(r.mode == "copy" for r in rows),
+                    m=sum(r.mode in ("move", "none") for r in rows), s=len(rows) - n)
+        super().__init__(parent, tr("summary.title1") if n == 1 else tr("summary.title_n", n=n),
+                         "check", sub=counts, width=700)
+        self.show_history = False
+        table = Table([(tr("summary.file"), 0), (tr("summary.destination"), 0), ("", 150)])
+        for r in rows:
+            if r.mode == "error":
+                pill, dst = Pill(tr("summary.error"), "lo"), r.dst
+            elif r.mode == "skipped":
+                pill, dst = Pill(tr("summary.skipped"), "neu"), "—"
+            elif r.auto:
+                pill = Pill(f"{tr('summary.auto')} · {round(r.confidence * 100)} %", "hi")
+                dst = nice(parent_of(r.dst)) or tr("fic.root")
+            else:
+                pill, dst = Pill(tr("summary.manual"), "acc"), nice(parent_of(r.dst)) or tr("fic.root")
+            placed = r.mode in ("copy", "move", "none")
+            table.add_row([ElidedLabel(r.name, "mono"),
+                           ElidedLabel(dst, "mono" if placed else "mono_muted"), right(pill)])
+        self.body.addWidget(table, 1)
+
+        self.add_button(tr("summary.see_history"), "ghost", "history", slot=self._history)
+        self.add_button(tr("summary.done"), "primary", slot=self.accept, default=True)
+
+    def _history(self):
+        self.show_history = True
+        self.accept()
 
 
 # =========================================================================== flujo
-def run_import(parent, org, threshold: float, files: list[Path]) -> int:
-    """Ejecuta todo el flujo. Devuelve cuántos archivos se colocaron."""
+def run_import(parent, org, threshold: float, files: list[Path]) -> bool:
+    """Ejecuta todo el flujo. Devuelve True si al final el usuario pidió ver
+    el historial."""
     files = [Path(f) for f in files]
     valid = [f for f in files if f.is_file() and is_schematic(f)]
     ignored = [f.name for f in files if f not in valid]
     if ignored:
         warn(parent, tr("import.ignored", names="\n".join(ignored[:20])))
     if not valid:
-        return 0
+        return False
 
     dlg = DescribeDialog(parent, valid, org.tree.paths())
     if dlg.exec() != QDialog.Accepted:
-        return 0
+        return False
 
     resolver = lambda dst: ask_conflict(parent, dst)  # noqa: E731
-    rows, placed = [], 0
+    rows = []
     for path, chosen, text in dlg.entries():
-        how = tr("summary.auto")
+        auto, confidence = True, 0.0
         while True:
             result = org.classify(path.name, text, chosen)
             if result.best and result.confidence >= threshold and not result.suggest_parent:
-                category = result.best
+                category, confidence = result.best, result.confidence
                 break
-            how = tr("summary.manual")
+            auto = False
             ch = ChooseDialog(parent, org, path.name, text, result)
             ch.exec()
             if ch.action == "retry":
@@ -272,18 +338,18 @@ def run_import(parent, org, threshold: float, files: list[Path]) -> int:
             break
 
         if category is None:
-            rows.append((path.name, tr("summary.skipped"), how, ""))
+            rows.append(Row(path.name, "skipped", auto))
             continue
         try:
-            res = org.import_file(path, category, text, resolver)
+            res = org.import_file(path, category, text, resolver, confidence if auto else None)
         except OSError as e:
-            rows.append((path.name, tr("summary.error"), how, str(e)))
+            rows.append(Row(path.name, "error", auto, dst=str(e)))
             continue
         if res is None:
-            rows.append((path.name, tr("summary.skipped"), how, ""))
+            rows.append(Row(path.name, "skipped", auto))
             continue
-        placed += 1
-        rows.append((path.name, tr("summary." + res.mode), how, res.dst))
+        rows.append(Row(path.name, res.mode, auto, confidence, res.dst))
 
-    SummaryDialog(parent, rows).exec()
-    return placed
+    summary = SummaryDialog(parent, rows)
+    summary.exec()
+    return summary.show_history

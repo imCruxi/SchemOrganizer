@@ -67,6 +67,7 @@ data/
 ├── settings.json              idioma, umbral de confianza, carpeta activa
 ├── lang/                      (opcional) tus traducciones: reemplazan a las incluidas
 ├── error.log                  errores inesperados, si los hubo
+├── cache/                     iconos generados para el tema (se pueden borrar)
 └── profiles/<id>/             un perfil por cada carpeta schematics usada
     ├── profile.json           a qué carpeta pertenece
     ├── categories.yaml        árbol de categorías y palabras clave (editable a mano)
@@ -79,7 +80,7 @@ se recupera todo lo aprendido.
 
 ## Editar `categories.yaml`
 
-Botón **Editar categories.yaml** (los cambios se aplican al reiniciar):
+Botón **categories.yaml** de la barra superior (los cambios se aplican al reiniciar):
 
 ```yaml
 synonyms:
@@ -126,12 +127,17 @@ schem_organizer/
 │   ├── import_flow.py     describir → clasificar → elegir → resumen
 │   ├── changes_dialogs.py cambios detectados al iniciar
 │   ├── startup.py         primer uso y sincronización
-│   └── widgets.py         piezas reutilizables
+│   ├── theme.py           ★ aspecto visual: colores, fuentes, iconos y hoja de estilos
+│   └── widgets.py         piezas reutilizables (botones, diálogos, selector de carpeta…)
 └── resources/
     ├── default_categories.yaml   árbol inicial
+    ├── fonts/                    Inter y JetBrains Mono (licencia SIL OFL)
     └── lang/es.json, en.json     textos de la interfaz
 tests/                     pruebas automáticas:  python -m pytest
 ```
+
+Para **cambiar colores** edita el diccionario `C` al principio de `ui/theme.py`: toda la
+hoja de estilos se genera a partir de él.
 
 Para **ajustar cómo decide** el programa, cambia las constantes `W_*` al principio de
 `core/classifier.py`. Para **añadir un idioma**, copia `resources/lang/en.json` con otro nombre
@@ -140,6 +146,9 @@ Para **ajustar cómo decide** el programa, cambia las constantes `W_*` al princi
 ## Licencia
 
 MIT. Ver [LICENSE](LICENSE).
+
+Las fuentes incluidas en `schem_organizer/resources/fonts/` (Inter y JetBrains Mono) se
+distribuyen con la licencia SIL Open Font License 1.1; sus textos están en esa misma carpeta.
 
 ---
 
@@ -153,4 +162,5 @@ a new one. It is portable: everything is stored in a `data` folder next to the e
 fully offline, never renames files, copies files from outside `schematics` and moves files already
 inside it, keeps `categories.yaml` and the real folders in sync, and lets you undo any operation from
 the last 30 days. Run with `pip install -r requirements.txt` and `python run.py`; build a portable
-executable with `python build.py`.
+executable with `python build.py`. The look (dark "Graphite" theme) lives in
+`schem_organizer/ui/theme.py`; the bundled fonts (Inter, JetBrains Mono) are under the SIL Open Font License.

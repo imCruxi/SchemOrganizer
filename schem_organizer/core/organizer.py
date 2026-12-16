@@ -112,6 +112,16 @@ class Organizer:
         if changed:
             self._commit_tree()
 
+    def pending_count(self) -> int:
+        """Cuántos cambios hechos fuera del programa hay sin revisar.
+        Versión rápida (no calcula huellas): para la barra de estado."""
+        if self.needs_baseline():
+            return 0
+        dirs, files = list_disk(self.root)
+        known = self.kb.all_files()
+        folders = detect_folder_changes(self.tree.paths(), dirs, self.kb.get_snapshot().keys())
+        return len(folders) + sum(1 for r in files if r not in known)
+
     def folder_changes(self) -> list[FolderChange]:
         dirs, _ = list_disk(self.root)
         return detect_folder_changes(self.tree.paths(), dirs, self.kb.get_snapshot().keys())
@@ -274,9 +284,10 @@ class Organizer:
         return self.classifier.classify(filename, description, chosen)
 
     def import_file(self, src: Path, category: str, description: str,
-                    resolver: Resolver) -> ImportResult | None:
+                    resolver: Resolver, confidence: float | None = None) -> ImportResult | None:
         """Pone la schem en su carpeta. Si viene de fuera de schematics se
-        COPIA; si ya estaba dentro, se MUEVE. Luego aprende."""
+        COPIA; si ya estaba dentro, se MUEVE. Luego aprende.
+        confidence: la del clasificador si se colocó sola; None si la eligió el usuario."""
         src = Path(src)
         inside = is_inside_dir(src, self.root)
         src_rel = rel(src, self.root) if inside else ""
@@ -294,6 +305,7 @@ class Organizer:
         hid = self.kb.add_history("import", {
             "name": placed.dst.name, "action": mode, "src": src_rel or str(src),
             "dst": dst_rel, "sha1": rec.sha1, "backup": placed.backup, "learned": added,
+            "confidence": confidence,
         })
         return ImportResult(placed.dst.name, str(src), dst_rel, mode, hid)
 

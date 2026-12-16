@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from .core.settings import Settings
 from .paths import data_dir
-from .ui.import_flow import run_import
+from .ui import theme
 from .ui.main_window import MainWindow
 from .ui.startup import choose_language, open_organizer, synchronize
 
@@ -28,7 +28,7 @@ class App:
     def __init__(self):
         self.qt = QApplication(sys.argv)
         self.qt.setApplicationName("Schem Organizer")
-        self.qt.setStyle("Fusion")
+        theme.apply(self.qt)
         self.settings = Settings()
         self.org = None
         self.window = None
@@ -66,8 +66,7 @@ class App:
         to_classify = synchronize(self.window, self.org)
         self.window.refresh()
         if to_classify:
-            run_import(self.window, self.org, self.settings["threshold"], to_classify)
-            self.window.refresh()
+            self.window.import_files(to_classify)
 
 
 def main() -> int:
