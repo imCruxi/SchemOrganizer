@@ -12,6 +12,7 @@ DEFAULTS = {
     "language": None,          # "es", "en"... (None = preguntar la primera vez)
     "threshold": 0.75,         # confianza mínima (0.5 - 1.0) para mover sin preguntar
     "schematics_path": None,   # carpeta schematics activa
+    "sort_threshold": 0.30,    # confianza mínima de «Ordenar existentes»
 }
 
 

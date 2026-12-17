@@ -160,15 +160,15 @@ class _CategoryPopup(QFrame):
     """Ventanita flotante con buscador y el árbol de carpetas."""
     chosen = Signal(str)
 
-    def __init__(self, owner: "CategoryPicker"):
-        super().__init__(owner, Qt.Popup)
+    def __init__(self, parent, paths: list[str], current: str, empty_text: str | None = None):
+        super().__init__(parent, Qt.Popup)
         self.setObjectName("popup")
         self.setAttribute(Qt.WA_DeleteOnClose)
         v = QVBoxLayout(self)
         v.setContentsMargins(6, 6, 6, 6)
         v.setSpacing(6)
         self.search = None
-        if len(owner.paths) > 8:
+        if len(paths) > 8:
             self.search = line_edit(placeholder=tr("ui.search_folder"))
             self.search.addAction(icon("search", C["faint"], 14), QLineEdit.LeadingPosition)
             self.search.textChanged.connect(self._filter)
@@ -190,13 +190,15 @@ class _CategoryPopup(QFrame):
 
         folder, check = icon("folder", C["muted"], 14), icon("check", C["accent_ink"], 14)
         items, current = {}, None
-        if owner.empty_text is not None:
-            it = QTreeWidgetItem([owner.empty_text])
+        selected = current
+        current = None
+        if empty_text is not None:
+            it = QTreeWidgetItem([empty_text])
             it.setData(0, Qt.UserRole, "")
             self.tree.addTopLevelItem(it)
-            if owner.path() == "":
+            if selected == "":
                 current = it
-        for p in owner.paths:
+        for p in paths:
             parent, _, name = p.rpartition("/")
             it = QTreeWidgetItem([name])
             it.setData(0, Qt.UserRole, p)
@@ -207,7 +209,7 @@ class _CategoryPopup(QFrame):
             else:
                 self.tree.addTopLevelItem(it)
             items[p] = it
-            if p == owner.path():
+            if p == selected:
                 current = it
         self.tree.expandAll()
         if current is not None:  # la opción elegida: en negrita y con ✓
@@ -261,6 +263,26 @@ class _CategoryPopup(QFrame):
         self.close()
 
 
+def open_category_popup(anchor: QWidget, rect, paths: list[str], current: str,
+                        empty_text: str | None, on_chosen):
+    """Abre el árbol de carpetas debajo de `rect` (coordenadas de `anchor`)."""
+    pop = _CategoryPopup(anchor, paths, current, empty_text)
+    pop.chosen.connect(on_chosen)
+    width = max(rect.width(), 280)
+    rows = len(paths) + (empty_text is not None)
+    height = min(14 + 30 * rows + (38 if pop.search else 0), 380)
+    pop.resize(width, height)
+    pos = anchor.mapToGlobal(QPoint(rect.left(), rect.bottom() + 4))
+    screen = anchor.screen().availableGeometry()
+    if pos.y() + height > screen.bottom():
+        pos = anchor.mapToGlobal(QPoint(rect.left(), rect.top() - height - 4))
+    pos.setX(max(screen.left() + 8, min(pos.x(), screen.right() - width - 8)))
+    pop.move(pos)
+    pop.show()
+    (pop.search or pop.tree).setFocus()
+    return pop
+
+
 class CategoryPicker(QPushButton):
     """Botón que muestra la carpeta elegida (ruta completa) y al pulsarlo abre
     el árbol con buscador. Hace lo mismo que una lista desplegable."""
@@ -302,20 +324,7 @@ class CategoryPicker(QPushButton):
         self._icon.setVisible(bool(self._path))
 
     def _open(self):
-        pop = _CategoryPopup(self)
-        pop.chosen.connect(self._chosen)
-        width = max(self.width(), 280)
-        rows = len(self.paths) + (self.empty_text is not None)
-        height = min(14 + 30 * rows + (38 if pop.search else 0), 380)
-        pop.resize(width, height)
-        pos = self.mapToGlobal(QPoint(0, self.height() + 4))
-        screen = self.screen().availableGeometry()
-        if pos.y() + height > screen.bottom():
-            pos = self.mapToGlobal(QPoint(0, -height - 4))
-        pos.setX(min(pos.x(), screen.right() - width - 8))
-        pop.move(pos)
-        pop.show()
-        (pop.search or pop.tree).setFocus()
+        open_category_popup(self, self.rect(), self.paths, self._path, self.empty_text, self._chosen)
 
     def _chosen(self, path):
         if path != self._path:

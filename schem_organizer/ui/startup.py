@@ -14,8 +14,8 @@ from ..core.organizer import Organizer
 from ..core.scanner import list_disk
 from .changes_dialogs import FileChangesDialog, FolderChangesDialog
 from .theme import C
-from .widgets import (CheckCard, Dialog, Progress, ask_conflict, combo, label, question, warn,
-                      warn_box)
+from .widgets import (CheckCard, Dialog, Progress, ask_conflict, combo, info, label, question,
+                      warn, warn_box)
 
 
 def choose_language(settings, force=False):
@@ -51,11 +51,15 @@ def ask_folder(parent=None) -> Path | None:
 
 
 def _first_run(parent, path: Path):
-    """Primera vez con esta carpeta. Devuelve Organizer, "other" o None (salir)."""
+    """Primera vez con esta carpeta. Devuelve Organizer, "other" o None (salir).
+    Si la carpeta ya tenía schems, org.first_action dice qué eligió el usuario:
+    "sort" (analizar y ordenar) o "keep" (dejarlas como están)."""
     dirs, files = list_disk(path)
-    dlg = Dialog(parent, tr("first.title"), "folder", width=500)
-    if dirs or files:
-        dlg.body.addWidget(warn_box(tr("first.warn", files=len(files), dirs=len(dirs))))
+    dlg = Dialog(parent, tr("first.title"), "folder", width=660)
+    if files:
+        dlg.body.addWidget(warn_box(tr("first.found", files=len(files), dirs=len(dirs))))
+        dlg.body.addWidget(label(tr("first.sort_explain"), wrap=True))
+        dlg.body.addWidget(label(tr("first.nothing_moves"), "help", wrap=True))
     else:
         dlg.body.addWidget(label(tr("first.empty"), "sub", wrap=True))
     tree = CheckCard(tr("first.tree"), tr("first.tree_sub"), checked=True)
@@ -66,15 +70,66 @@ def _first_run(parent, path: Path):
         choice[0] = value
         dlg.accept()
 
-    dlg.add_button(tr("first.quit"), "ghost", slot=dlg.reject)
-    dlg.add_button(tr("first.other"), slot=lambda: pick("other"))
-    dlg.add_button(tr("first.continue2"), "primary", slot=lambda: pick("go"), default=True)
+    dlg.add_button(tr("first.quit"), "ghost", slot=dlg.reject, left=True)
+    dlg.add_button(tr("first.other"), slot=lambda: pick("other"), left=True)
+    if files:
+        dlg.add_button(tr("first.keep"), slot=lambda: pick("keep"))
+        dlg.add_button(tr("first.sort"), "primary", "sparkle", slot=lambda: pick("sort"), default=True)
+    else:
+        dlg.add_button(tr("first.continue2"), "primary", slot=lambda: pick("go"), default=True)
     dlg.exec()
     if choice[0] == "other":
         return "other"
-    if choice[0] != "go":
+    if choice[0] not in ("go", "sort", "keep"):
         return None
-    return Organizer.create(path, tree.isChecked())
+    org = Organizer.create(path, tree.isChecked())
+    org.first_action = choice[0] if choice[0] != "go" else None
+    return org
+
+
+def first_steps(parent, org: Organizer, settings) -> str | None:
+    """Después del primer uso: ordenar las schems que ya había (o dejarlas).
+    Devuelve lo que devolvió run_sort, o None."""
+    action = getattr(org, "first_action", None)
+    org.first_action = None
+    if action is None:
+        return None
+    if action == "sort":
+        if not org.tree.paths():
+            # sin árbol recomendado: tus carpetas pasan a ser las categorías
+            sync_folders(parent, org)
+        from .sort_flow import run_sort
+        result = run_sort(parent, org, settings, first_run=True)
+        if result != "cancelled":
+            return result
+    # "dejarlas como están" (o se canceló la ordenación)
+    dirs, _files = list_disk(org.root)
+    if org.tree.paths():
+        org.add_foreign_dirs(dirs)  # no se pregunta por cada carpeta vieja
+    info(parent, tr("first.kept_info"))
+    return None
+
+
+def sync_folders(parent, org: Organizer):
+    """Revisa los cambios de carpetas hechos fuera del programa."""
+    resolver = lambda dst: ask_conflict(parent, dst)  # noqa: E731
+    try:
+        org.fix_case()
+        later = set()
+        for _round in range(5):  # tras aplicar cambios puede aparecer alguno más
+            changes = [c for c in org.folder_changes() if (c.kind, c.path) not in later]
+            if not changes:
+                break
+            dlg = FolderChangesDialog(parent, changes)
+            if dlg.exec() != QDialog.Accepted:
+                break
+            decisions = dlg.decisions()
+            later |= {(c.kind, c.path) for c, d in decisions if d == "later"}
+            org.apply_folder_changes(decisions, resolver)
+    except ExternalEditError:
+        warn(parent, tr("yaml.external_edit"))
+    except OSError as e:
+        warn(parent, tr("sync.error", error=str(e)))
 
 
 def open_organizer(settings, parent=None) -> Organizer | None:
@@ -113,23 +168,7 @@ def synchronize(parent, org: Organizer) -> list[Path]:
     clasificar ahora."""
     resolver = lambda dst: ask_conflict(parent, dst)  # noqa: E731
     org.purge_history()
-    try:
-        org.fix_case()
-        later = set()
-        for _round in range(5):  # tras aplicar cambios puede aparecer alguno más
-            changes = [c for c in org.folder_changes() if (c.kind, c.path) not in later]
-            if not changes:
-                break
-            dlg = FolderChangesDialog(parent, changes)
-            if dlg.exec() != QDialog.Accepted:
-                break
-            decisions = dlg.decisions()
-            later |= {(c.kind, c.path) for c, d in decisions if d == "later"}
-            org.apply_folder_changes(decisions, resolver)
-    except ExternalEditError:
-        warn(parent, tr("yaml.external_edit"))
-    except OSError as e:
-        warn(parent, tr("sync.error", error=str(e)))
+    sync_folders(parent, org)
 
     progress = Progress(parent, tr("sync.scanning"))
     try:

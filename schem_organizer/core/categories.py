@@ -120,9 +120,9 @@ class CategoryTree:
             if not isinstance(node, dict):
                 raise CategoryFileError(f"'{path}': se esperaba keywords/codes/children")
             for key in node:
-                if key not in ("keywords", "codes", "children"):
+                if key not in ("keywords", "codes", "children", "auto"):
                     raise CategoryFileError(f"'{path}': clave desconocida '{key}' "
-                                            "(usa keywords, codes o children)")
+                                            "(usa keywords, codes, children o auto)")
             if node.get("children") is not None:
                 self._check(node["children"], path)
 
@@ -200,23 +200,34 @@ class CategoryTree:
         node = self._node(path)
         return [str(c).upper() for c in (node or {}).get("codes") or []]
 
+    def auto(self, path: str) -> bool:
+        """False = el programa nunca propone esta carpeta por su cuenta
+        (ej: «Sin ordenar»). Se escribe en el YAML como  auto: false"""
+        node = self._node(path)
+        return (node or {}).get("auto", True) is not False
+
     def node_data(self, path: str) -> dict:
         """Datos propios de la carpeta (sin hijos), para guardar una copia."""
-        return {"keywords": self.keywords(path), "codes": self.codes(path)}
+        data = {"keywords": self.keywords(path), "codes": self.codes(path)}
+        if not self.auto(path):
+            data["auto"] = False
+        return data
 
     # ------------------------------------------------------------ cambios
-    def add(self, path: str, keywords=None, codes=None):
+    def add(self, path: str, keywords=None, codes=None, auto=True):
         """Añade la carpeta (y las intermedias que falten)."""
         parts = path.split("/")
         level = self._level(parts[:-1], create=True)
         if parts[-1] in level:
             return
-        if keywords or codes:
+        if keywords or codes or not auto:
             node = CommentedMap()
             if keywords:
                 node["keywords"] = _flow_list(keywords)
             if codes:
                 node["codes"] = _flow_list(codes)
+            if not auto:
+                node["auto"] = False
             level[parts[-1]] = node
         else:
             level[parts[-1]] = None

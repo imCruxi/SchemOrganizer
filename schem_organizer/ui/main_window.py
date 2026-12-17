@@ -23,7 +23,7 @@ from . import theme
 from .import_flow import create_category, nice, run_import
 from .theme import C
 from .widgets import (CategoryPicker, Dialog, ElidedLabel, Pill, Table, button, combo, hbox,
-                      icon_label, label, line_edit, right, set_error, warn)
+                      icon_label, label, line_edit, question, right, set_error, warn)
 
 
 # ============================================================ piezas de la ventana
@@ -95,7 +95,8 @@ def chip(text: str, max_width: int = 0) -> QFrame:
     f.setLayout(h)
     if max_width:
         f.setMaximumWidth(max_width)
-        f.setMinimumWidth(min(max_width, QFontMetrics(theme.mono_font(12)).horizontalAdvance(text) + 46))
+        f.setMinimumWidth(min(max_width, 120,
+                              QFontMetrics(theme.mono_font(12)).horizontalAdvance(text) + 46))
     return f
 
 
@@ -212,14 +213,25 @@ class HistoryDialog(Dialog):
             self.table.add_message(tr("history.empty"))
         for e in entries:
             p = e.payload
-            dst = nice(parent_of(p["dst"]) if e.kind == "import" else p["dst"]) or tr("fic.root")
-            if e.kind == "import":
-                text = tr("history.import_" + p["action"], name=p["name"], dst=dst)
+            if e.kind == "sort":
+                text = tr("history.sort", moved=p["moved"], unsorted=p["to_unsorted"],
+                          folder=p.get("unsorted", ""))
+            elif e.kind == "cleanup":
+                dirs = p["dirs"]
+                names = ", ".join(tr("history.quoted", name=d) for d in dirs[:6]) + (" …" if len(dirs) > 6 else "")
+                text = tr("history.cleanup", n=len(dirs), dirs=names)
             else:
-                text = tr("history.confirm", name=p["name"], dst=dst)
+                dst = nice(parent_of(p["dst"]) if e.kind == "import" else p["dst"]) or tr("fic.root")
+                if e.kind == "import":
+                    text = tr("history.import_" + p["action"], name=p["name"], dst=dst)
+                else:
+                    text = tr("history.confirm", name=p["name"], dst=dst)
             op = label(text, "undone" if e.undone else None, wrap=True)
             if e.undone:
                 action = Pill(tr("history.undone"), "neu")
+            elif e.kind == "cleanup":
+                action = Pill(tr("history.notice"), "neu")
+                action.setToolTip(tr("history.cleanup_tip"))
             else:
                 action = button(tr("history.undo_btn"), icon_name="undo", small=True)
                 action.clicked.connect(lambda _=False, i=e.id: self._undo(i))
@@ -227,6 +239,10 @@ class HistoryDialog(Dialog):
             self.table.add_row([date, op, right(action)])
 
     def _undo(self, entry_id):
+        e = self.org.kb.get_history(entry_id)
+        if e and e.kind == "sort" and not question(
+                self, tr("history.sort_confirm", n=len(e.payload["moves"]))):
+            return
         try:
             ok, key = self.org.undo(entry_id)
         except OSError as e:
@@ -330,6 +346,8 @@ class MainWindow(QMainWindow):
         h.addLayout(self.path_box)
         self.path_chip = None
         h.addStretch()
+        h.addWidget(button(tr("main.sort"), icon_name="sparkle", tip=tr("main.sort_tip"),
+                           slot=self.sort_existing))
         h.addWidget(button(tr("main.rescan"), icon_name="refresh", slot=self.rescan))
         h.addWidget(button(tr("main.history"), icon_name="history", slot=self.history))
         h.addWidget(button("categories.yaml", icon_name="edit", slot=self.open_yaml))
@@ -424,6 +442,10 @@ class MainWindow(QMainWindow):
         self.state_link.setFont(theme.ui_font(12))
         state = hbox(self.dot, self.state, self.state_link, spacing=6)
         h.addLayout(state)
+        self.loose = QLabel()
+        self.loose_link = button(tr("main.loose_link"), "link", slot=self.sort_existing)
+        self.loose_link.setFont(theme.ui_font(12))
+        h.addLayout(hbox(self.loose, self.loose_link, spacing=6))
         self.n_cats = QLabel()
         self.n_files = QLabel()
         self.threshold = QLabel()
@@ -436,7 +458,7 @@ class MainWindow(QMainWindow):
     # ---------------------------------------------------------------- refresco
     def refresh(self):
         """Vuelve a leer todo (árbol, lista, barra de estado)."""
-        new_chip = chip(str(self.org.root), 380)
+        new_chip = chip(str(self.org.root), 360)
         if self.path_chip:
             self.path_box.replaceWidget(self.path_chip, new_chip)
             self.path_chip.hide()
@@ -563,6 +585,10 @@ class MainWindow(QMainWindow):
         self.dot.setStyleSheet(f"background: {color}; border-radius: 3px;")
         self.state.setText(tr("main.pending", n=pending) + " ·" if pending else tr("main.all_ok"))
         self.state_link.setVisible(bool(pending))
+        loose = self.org.loose_count()
+        self.loose.setText(tr("main.loose", n=loose) + " ·")
+        self.loose.setVisible(bool(loose))
+        self.loose_link.setVisible(bool(loose))
         self.n_cats.setText(tr("main.n_cats", n=len(self.org.tree.paths())))
         self.n_files.setText(tr("main.n_files", n=len(self.org.kb.all_files())))
         self.threshold.setText(tr("main.threshold", n=round(self.app.settings["threshold"] * 100)))
@@ -611,6 +637,15 @@ class MainWindow(QMainWindow):
             self.import_files(to_classify)
         else:
             self.toast.show_message(tr("main.rescan_done"))
+
+    def sort_existing(self):
+        from .sort_flow import run_sort
+        result = run_sort(self, self.org, self.app.settings)
+        self.refresh()
+        if result == "history":
+            self.history()
+        elif result == "applied":
+            self.toast.show_message(tr("sort.toast"))
 
     def history(self):
         HistoryDialog(self, self.org, on_undo=lambda: self.toast.show_message(tr("undo.ok"))).exec()

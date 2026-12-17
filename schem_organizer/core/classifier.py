@@ -1,10 +1,12 @@
 """
 Clasificador: decide en qué carpeta va una schem.
 
-Usa tres fuentes de información, cada una con su peso (ver constantes):
+Usa estas fuentes de información, cada una con su peso (ver constantes):
   1. Tu descripción (lo que más pesa).
   2. La carpeta que elegiste de la lista (pesa menos que el texto).
-  3. El nombre del archivo (y los códigos de catálogo tipo "BS002").
+  3. Las carpetas donde ya estaba el archivo (al ordenar schems existentes):
+     "granjas/hierro/x.litematic" es una pista de que va en Farms.
+  4. El nombre del archivo (y los códigos de catálogo tipo "BS002").
 Y además lo aprendido de tus decisiones anteriores (knowledge.db).
 
 Cada carpeta suma puntos propios. Una subcarpeta además suma los de sus
@@ -26,6 +28,7 @@ W_TEXT = 3.0          # palabra clave encontrada en tu descripción
 W_NAME = 1.0          # palabra clave encontrada en el nombre del archivo
 W_CODE = 2.0          # código de catálogo (BS002...) - menos que tu texto
 W_LIST = 2.0          # carpeta elegida en la lista - menos que tu texto
+W_HINT = 2.0          # palabra clave en las carpetas donde ya estaba el archivo
 W_LEARN_TEXT = 1.5    # palabra de descripción aprendida (se multiplica por log(1+veces))
 W_LEARN_NAME = 0.5    # palabra de nombre de archivo aprendida
 PHRASE_BONUS = 0.5    # extra por cada palabra adicional en una frase ("box sorter")
@@ -61,22 +64,27 @@ def common_parent(a: str, b: str) -> str:
     return "/".join(common)
 
 
+def _same_phrase(a, b) -> bool:
+    """Misma frase salvo plurales: cada palabra comparte alguna variante."""
+    return len(a) == len(b) and all(x & y for x, y in zip(a, b))
+
+
 class Classifier:
     def __init__(self, tree: CategoryTree, kb: Knowledge):
         self.tree = tree
         self.kb = kb
         self.norm = T.Normalizer(tree.synonyms)
-        self.paths = tree.paths()
+        # las carpetas con "auto: false" (ej: Sin ordenar) nunca se proponen
+        self.paths = [p for p in tree.paths() if tree.auto(p)]
         self.phrases: dict[str, list[list[frozenset]]] = {}
         self.codes: dict[str, set[str]] = {}
         self.vocabulary: set[str] = set()  # todas las palabras que conoce el árbol
         for p in self.paths:
-            phrases, seen = [], set()
+            phrases = []
             for kw in [name_of(p)] + self.tree.keywords(p):
                 toks = self.norm.tokens(kw)
-                ident = frozenset(toks)
-                if toks and ident not in seen:  # sin repetir ("Decoration" y "decoration")
-                    seen.add(ident)
+                # sin repetir: "Decoration"/"decoration" o "mob"/"mobs" cuentan una sola vez
+                if toks and not any(_same_phrase(toks, other) for other in phrases):
                     phrases.append(toks)
                     for t in toks:
                         self.vocabulary |= t
@@ -116,7 +124,9 @@ class Classifier:
         return scores
 
     # ------------------------------------------------------------------
-    def classify(self, filename: str, description: str = "", chosen: str | None = None) -> Result:
+    def classify(self, filename: str, description: str = "", chosen: str | None = None,
+                 hint: str = "") -> Result:
+        """hint: nombres de las carpetas donde estaba el archivo (ej: "granjas hierro")."""
         stem = filename.rsplit(".", 1)[0]
         name_tokens = self.norm.tokens(stem)
         text_tokens = self.norm.tokens(description)
@@ -129,6 +139,8 @@ class Classifier:
 
         add(self._keyword_score(text_tokens, W_TEXT))
         add(self._keyword_score(name_tokens, W_NAME))
+        if hint:
+            add(self._keyword_score(self.norm.tokens(hint), W_HINT))
         add(self._code_score(T.words(stem) + T.words(description)))
         add(self._learned_score(text_tokens, "text", W_LEARN_TEXT))
         add(self._learned_score(name_tokens, "name", W_LEARN_NAME))

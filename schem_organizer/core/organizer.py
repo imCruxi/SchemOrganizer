@@ -11,6 +11,7 @@ Secuencia al iniciar (la ejecuta ui/startup.py):
   4. archivos: la primera vez solo se indexan (baseline, sin aprender);
      después: file_changes() -> preguntar -> apply_file_decision()
 """
+import json
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -112,6 +113,38 @@ class Organizer:
         if changed:
             self._commit_tree()
 
+    # ---------------------------------------------------------- carpetas "ajenas"
+    # Carpetas que ya existían (o quedaron) tras ordenar y que no son categorías.
+    # No se pregunta por ellas como "carpeta nueva": el usuario ya las vio al
+    # ordenar (o eligió no ordenar todavía).
+    def foreign_dirs(self) -> set[str]:
+        raw = self.kb.get_meta("foreign_dirs")
+        return set(json.loads(raw)) if raw else set()
+
+    def add_foreign_dirs(self, dirs):
+        cats = self.tree.paths()
+        keep = set()
+        for d in self.foreign_dirs() | {d for d in dirs if d}:
+            if (self.root / d).is_dir() and not any(is_inside(c, d) for c in cats):
+                keep.add(d)
+        self.kb.set_meta("foreign_dirs", json.dumps(sorted(keep)))
+
+    def _folder_changes(self, dirs) -> list[FolderChange]:
+        foreign = self.foreign_dirs()
+        changes = detect_folder_changes(self.tree.paths(), dirs, self.kb.get_snapshot().keys())
+        return [c for c in changes
+                if not (c.kind == "disk_added" and any(is_inside(c.path, f) for f in foreign))]
+
+    def unsorted_path(self) -> str:
+        """La carpeta «Sin ordenar» (la que tiene auto: false), o "" si no hay."""
+        return next((p for p in self.tree.paths() if not self.tree.auto(p)), "")
+
+    def loose_count(self) -> int:
+        """Schems que no están dentro de una categoría (o están en «Sin ordenar»)."""
+        _dirs, files = list_disk(self.root)
+        cats, unsorted = set(self.tree.paths()), self.unsorted_path()
+        return sum(1 for r in files if parent_of(r) not in cats or parent_of(r) == unsorted)
+
     def pending_count(self) -> int:
         """Cuántos cambios hechos fuera del programa hay sin revisar.
         Versión rápida (no calcula huellas): para la barra de estado."""
@@ -119,12 +152,11 @@ class Organizer:
             return 0
         dirs, files = list_disk(self.root)
         known = self.kb.all_files()
-        folders = detect_folder_changes(self.tree.paths(), dirs, self.kb.get_snapshot().keys())
-        return len(folders) + sum(1 for r in files if r not in known)
+        return len(self._folder_changes(dirs)) + sum(1 for r in files if r not in known)
 
     def folder_changes(self) -> list[FolderChange]:
         dirs, _ = list_disk(self.root)
-        return detect_folder_changes(self.tree.paths(), dirs, self.kb.get_snapshot().keys())
+        return self._folder_changes(dirs)
 
     def apply_folder_changes(self, decisions: list[tuple[FolderChange, str]], resolver: Resolver):
         """decisions: [(cambio, "accept" | "reject" | "later" | "rename:<ruta>")].
@@ -315,6 +347,11 @@ class Organizer:
         e = self.kb.get_history(entry_id)
         if e is None or e.undone:
             return False, "undo.err_done"
+        if e.kind == "sort":
+            from . import sorting
+            return sorting.undo(self, e)
+        if e.kind == "cleanup":
+            return False, "undo.err_cleanup"  # se deshace junto con su ordenación
         p = e.payload
         if e.kind == "import" and p["action"] in ("copy", "move"):
             dst = self.root / p["dst"]

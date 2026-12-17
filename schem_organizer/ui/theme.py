@@ -40,6 +40,14 @@ C = {
     "blue": "#388bfd",
 }
 
+def qcolor(value: str) -> QColor:
+    """QColor desde "#rrggbb" o "rgba(r,g,b,a)" (QColor no entiende rgba de CSS)."""
+    if value.startswith("rgba("):
+        r, g, b, a = (x.strip() for x in value[5:-1].split(","))
+        return QColor(int(r), int(g), int(b), round(float(a) * 255))
+    return QColor(value)
+
+
 FONT = "Inter"
 MONO = "JetBrains Mono"
 RADIUS = 8
@@ -221,6 +229,18 @@ QTreeView::branch:has-children:open { image: url(%(chev_d)s); }
 #popupTree::item { color: %(text)s; height: 30px; }
 #popupTree::branch { image: none; }
 
+/* tabla de «Ordenar existentes» (las celdas las dibuja sort_flow.PlanDelegate) */
+QTableView#sortTable { background: %(bg)s; border: 1px solid %(border)s; border-radius: %(r)spx;
+                       selection-background-color: transparent; }
+QTableView#sortTable QHeaderView { background: transparent; }
+QTableView#sortTable QHeaderView::section {
+    background: %(footer)s; color: %(muted)s; border: 0; border-bottom: 1px solid %(border)s;
+    padding: 0 10px; font-size: 12px; font-weight: 600;
+}
+QTableView#sortTable QHeaderView::section:first { border-top-left-radius: %(r)spx; }
+QTableView#sortTable QTableCornerButton::section { background: %(footer)s; border: 0; }
+QLineEdit#cellEdit { padding: 0 8px; border-color: %(accent_border)s; }
+
 QScrollArea { background: transparent; border: 0; }
 QScrollArea > QWidget > QWidget { background: transparent; }
 QScrollBar:vertical { background: transparent; width: 10px; margin: 2px; }
@@ -264,6 +284,8 @@ QLabel#pill[tone="neu"] { background: %(surface2)s; color: %(muted)s; }
 #suggestBox QLabel#suggestTitle { color: %(accent_ink)s; font-weight: 600; }
 #warnBox { background: %(warn_soft)s; border-radius: %(rs)spx; }
 #warnBox QLabel { color: %(warn)s; font-weight: 500; font-size: 12px; }
+#dangerBox { background: %(danger_soft)s; border-radius: %(rs)spx; }
+#dangerBox QLabel { color: %(danger)s; font-weight: 500; font-size: 12px; }
 #checkCard { border: 1px solid %(border)s; border-radius: %(rs)spx; }
 #checkCard[on="true"] { border-color: %(accent_border)s; background: %(sel)s; }
 

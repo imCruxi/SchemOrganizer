@@ -153,7 +153,7 @@ categories:
           Overworld:
             keywords: [overworld, creeper, zombie, skeleton, spider, witch, guardian, drowned, phantom, raid, raid farm, slime farm, warden, sculk, cobweb, xp farm, general mob farm, esqueleto, arana, bruja]
           Nether:
-            keywords: [nether mob, blaze, wither skeleton, magma cube, hoglin, ghast, piglin, bartering, gold farm, wither killer, froglight, fortress]
+            keywords: [nether mob, blaze, wither skeleton, magma cube, wither rose, hoglin, ghast, piglin, bartering, gold farm, wither killer, froglight, fortress]
           End:
             keywords: [end farm, enderman, ender dragon, shulker farm, endermite]
       Animal:
@@ -161,7 +161,7 @@ categories:
       Villager:
         keywords: [villager, trading hall, trading, iron, iron farm, iron golem, villager breeder, hero of the village, tradeo]
       Crop:
-        keywords: [crop, sugar cane, bamboo, kelp, pumpkin, melon, cactus, nether wart, wheat, carrot, potato, berries, vines, chorus, dripleaf, bone meal, cana de azucar, bambu, calabaza, sandia, verruga]
+        keywords: [crop, sugar cane, sugarcane, bamboo, kelp, pumpkin, melon, cactus, nether wart, wheat, carrot, potato, berries, vines, chorus, dripleaf, bone meal, cana de azucar, bambu, calabaza, sandia, verruga]
       Tree:
         keywords: [tree, tree farm, wood, log, fungus, mushroom, leaves, nether tree, madera, hongo]
       Block:

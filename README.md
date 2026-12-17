@@ -31,6 +31,39 @@ Cada vez que se inicia (o con **Reescanear**) revisa la carpeta schematics:
 - **Schems** nuevas o movidas fuera del programa: te pregunta si su ubicación es correcta;
   si lo es, aprende de ella. Si una schem se borra, lo aprendido se conserva.
 
+### Ordenar las schems que ya tienes
+
+Si tu carpeta ya tenía schems (sueltas, a medio ordenar u ordenadas "a tu manera"), el
+programa las ordena **en su sitio**: la primera vez te lo ofrece (**Analizar y ordenar**), y
+después puedes hacerlo cuando quieras con el botón **Ordenar existentes**.
+
+1. Analiza cada schem donde está, **sin mover nada**. Usa el nombre del archivo y, como
+   pista, el nombre de las carpetas donde estaba (`granjas/hierro/v1.litematic` → Farms/Villager).
+2. Te muestra una tabla con todas: carpeta actual, destino propuesto, confianza y estado.
+   - Filtros: *Se moverán*, *Dudosas*, *Sin cambios*, *Repetidos*, y un buscador.
+   - Clic en la casilla = marcar/desmarcar (o selecciona varias filas y pulsa Espacio).
+   - Clic en **Destino** = elegir carpeta en el árbol. **Mover seleccionadas a…** = varias a la vez.
+   - Clic en **Descripción** = escribir qué es; la vuelve a clasificar (tu texto manda) y aprende.
+   - **Confianza mínima** propia de esta ordenación (por defecto 30 %, porque sin descripción
+     la confianza siempre es más baja).
+   - **Repetidos**: si dos schems acabarían con el mismo nombre en la misma carpeta, se marcan
+     en rojo y no se puede continuar hasta resolverlo: cambia el destino, renombra una
+     (doble clic en el nombre) o pulsa **Renombrar repetidos** (añade " (2)", " (3)"…).
+3. Al confirmar:
+   - Marcadas → a su destino.
+   - Sin marcar y sueltas → a la carpeta **«Sin ordenar»** (se crea sola).
+   - Sin marcar y ya dentro de una categoría → se quedan. Las ya ordenadas solo se marcan
+     solas si el destino es una subcarpeta más concreta; si el programa cree que van en
+     otro sitio, lo sugiere en cursiva sin marcarlas.
+   - Las carpetas viejas que quedan **vacías se borran** (se avisa en el historial). Las que
+     aún tienen otros archivos (ej: un `.txt`) se dejan y no se pregunta por ellas.
+   - Aprende solo de lo que **tú** decidiste (destino elegido o descripción escrita).
+   - Todo queda como **una sola operación** del historial: se puede deshacer entera
+     (vuelven los archivos, las carpetas borradas y se olvida lo aprendido).
+
+Si eliges **No, dejarlas como están**, no se toca nada; la barra de estado te recuerda
+cuántas schems quedan sin ordenar.
+
 **Historial**: puedes deshacer cualquier operación de los últimos 30 días. Al deshacer,
 el programa también olvida lo que aprendió de esa operación.
 
@@ -40,8 +73,7 @@ el programa también olvida lo que aprendió de esa operación.
 Descarga `SchemOrganizer.exe` (o el de tu sistema), ponlo en cualquier carpeta y ábrelo.
 La primera vez te pedirá el idioma y tu carpeta `schematics`.
 
-> Recomendación: la primera vez, empieza con la carpeta schematics **vacía**. El programa no
-> aprende de lo que ya existe (podría estar desordenado).
+Si la carpeta ya tiene schems, te ofrecerá ordenarlas (ver arriba). No hace falta vaciarla.
 
 ### Desde el código fuente
 Requiere Python 3.10 o superior.
@@ -99,6 +131,8 @@ categories:
 
 - El nombre de la carpeta también cuenta como palabra clave.
 - Mayúsculas, tildes, plurales simples y el orden de las palabras no importan.
+- `auto: false` en una carpeta = el programa nunca la propone por su cuenta (es lo que lleva
+  «Sin ordenar»). Tú sí puedes elegirla.
 - Si **renombras** una carpeta en el YAML, el programa te pregunta y la renombra en el disco.
   Si la **borras**, sus archivos pasan a la carpeta padre (nunca se borran archivos).
 
@@ -112,6 +146,7 @@ schem_organizer/
 ├── app.py                 aplicación Qt: arranque y cambio de carpeta/idioma
 ├── core/                  LÓGICA (no depende de la interfaz)
 │   ├── organizer.py       ★ el "cerebro": une todo lo demás. Empieza a leer aquí
+│   ├── sorting.py         ordenar las schems que ya existen (plan → revisar → aplicar)
 │   ├── classifier.py      puntuación de carpetas y confianza (pesos al principio del archivo)
 │   ├── learning.py        aprender / olvidar
 │   ├── text.py            palabras, tildes, plurales, sinónimos
@@ -125,6 +160,7 @@ schem_organizer/
 ├── ui/                    INTERFAZ (PySide6 / Qt)
 │   ├── main_window.py     ventana principal, ajustes, historial
 │   ├── import_flow.py     describir → clasificar → elegir → resumen
+│   ├── sort_flow.py       tabla de «Ordenar existentes»
 │   ├── changes_dialogs.py cambios detectados al iniciar
 │   ├── startup.py         primer uso y sincronización
 │   ├── theme.py           ★ aspecto visual: colores, fuentes, iconos y hoja de estilos
@@ -161,6 +197,9 @@ decision. When unsure, it shows its 3 best guesses and lets you add details, pic
 a new one. It is portable: everything is stored in a `data` folder next to the executable. It works
 fully offline, never renames files, copies files from outside `schematics` and moves files already
 inside it, keeps `categories.yaml` and the real folders in sync, and lets you undo any operation from
-the last 30 days. Run with `pip install -r requirements.txt` and `python run.py`; build a portable
+the last 30 days. If the folder already has schematics, **Sort existing** analyzes them in place
+(file and folder names), shows a reviewable table (destination, confidence, duplicates, optional
+descriptions), then applies everything as one undoable step: unsure loose files go to "Unsorted",
+empty old folders are removed. Run with `pip install -r requirements.txt` and `python run.py`; build a portable
 executable with `python build.py`. The look (dark "Graphite" theme) lives in
 `schem_organizer/ui/theme.py`; the bundled fonts (Inter, JetBrains Mono) are under the SIL Open Font License.

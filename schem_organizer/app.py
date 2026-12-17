@@ -10,7 +10,7 @@ from .core.settings import Settings
 from .paths import data_dir
 from .ui import theme
 from .ui.main_window import MainWindow
-from .ui.startup import choose_language, open_organizer, synchronize
+from .ui.startup import choose_language, first_steps, open_organizer, synchronize
 
 
 def _excepthook(kind, value, tb):
@@ -39,11 +39,14 @@ class App:
         self.org = open_organizer(self.settings)
         if self.org is None:
             return 0
+        sorted_result = first_steps(None, self.org, self.settings)
         to_classify = synchronize(None, self.org)
         self.window = MainWindow(self)
         self.window.show()
         if to_classify:
             QTimer.singleShot(0, lambda: self.window.import_files(to_classify))
+        elif sorted_result == "history":
+            QTimer.singleShot(0, self.window.history)
         return self.qt.exec()
 
     def rebuild_window(self):
@@ -63,10 +66,13 @@ class App:
             return
         self.org.close()
         self.org = org
+        sorted_result = first_steps(self.window, self.org, self.settings)
         to_classify = synchronize(self.window, self.org)
         self.window.refresh()
         if to_classify:
             self.window.import_files(to_classify)
+        elif sorted_result == "history":
+            self.window.history()
 
 
 def main() -> int:
