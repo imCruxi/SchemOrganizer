@@ -220,6 +220,9 @@ class HistoryDialog(Dialog):
                 dirs = p["dirs"]
                 names = ", ".join(tr("history.quoted", name=d) for d in dirs[:6]) + (" …" if len(dirs) > 6 else "")
                 text = tr("history.cleanup", n=len(dirs), dirs=names)
+            elif e.kind == "defaults":
+                text = tr("history.defaults", n=len(p["added_dirs"]), k=p["added_keywords"],
+                          s=p["added_synonyms"])
             else:
                 dst = nice(parent_of(p["dst"]) if e.kind == "import" else p["dst"]) or tr("fic.root")
                 if e.kind == "import":
@@ -232,6 +235,9 @@ class HistoryDialog(Dialog):
             elif e.kind == "cleanup":
                 action = Pill(tr("history.notice"), "neu")
                 action.setToolTip(tr("history.cleanup_tip"))
+            elif e.kind == "defaults":
+                action = Pill(tr("history.notice"), "neu")
+                action.setToolTip(tr("history.defaults_tip"))
             else:
                 action = button(tr("history.undo_btn"), icon_name="undo", small=True)
                 action.clicked.connect(lambda _=False, i=e.id: self._undo(i))

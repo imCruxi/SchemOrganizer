@@ -121,6 +121,11 @@ synonyms:
   - [cannon, canon]
   - [launcher, lanzador]
   - [sponge, esponja]
+  - [suppression, supresion, 抑制]
+  - [decoder, decodificador, 解码器, 解码]
+  - [encoder, codificador, 编码器]
+  - [encoded, codificado, 编码]
+  - [mapart, 地图画]
 
 categories:
   Redstone:
@@ -130,7 +135,7 @@ categories:
         keywords: [storage system, storage tech, sorting system]
         children:
           Full Systems:
-            keywords: [main storage, mis, cmis, yamis, noobmis, cartmis, digsort, digsorter, dig sort, full storage, large storage, all item storage, request manager, item call]
+            keywords: [main storage, mis, cmis, yamis, noobmis, cartmis, digsort, digsorter, dig sort, full storage, large storage, all item storage, item call]
             codes: [FS, MIS, LS]
           Chest Hall:
             keywords: [chest hall, bulk hall, mixed hall, display hall, sala de cofres]
@@ -167,6 +172,18 @@ categories:
           Crafting:
             keywords: [crafter, crafting, crafting station, crafting system, crafting factory, compactor, compacter, mass crafter, masscrafter, uncrafter, redstone factory, rocket crafter, rocket factory, autocrafteo]
             codes: [AC, ACC, ACS]
+          Encoded Storage:
+            keywords: [encoded, encoded storage, encoding, encoded system, encoded bulk, encoded item transport, almacenamiento codificado, codificado]
+            children:
+              Decoders:
+                keywords: [decoder, deserializer, decodificador, decoding, item decoder, bit decoder, hex decoder, binary decoder]
+                codes: [DC]
+              Encoders:
+                keywords: [encoder, serializer, codificador, item encoder, xor encoder]
+              Disk Drives:
+                keywords: [disk drive, floppy, floppy disk, floppy drive, disk, code box, codebox, disquete]
+              Request Managers:
+                keywords: [request manager, request system, item request, requester, pedidos]
       Slimestone:
         keywords: [slimestone, slime block]
         children:
@@ -188,7 +205,7 @@ categories:
           Elevators:
             keywords: [elevator]
       Logic:
-        keywords: [logic, clock, counter, memory, logic gate, comparator, decoder, encoder, serializer, deserializer, demux, floppy, rom, ram, disk drive, code box, codebox, binary, hex, bit, selector, contador, memoria, compuerta, logica]
+        keywords: [logic, clock, counter, memory, rom, ram, logic gate, comparator, demux, binary, hex, bit, selector, contador, memoria, compuerta, logica]
         codes: [CC, LC]
       Transport:
         keywords: [ice road, highway]
@@ -201,6 +218,15 @@ categories:
             codes: [CT]
           Entity Transport:
             keywords: [entity transport, pearl cannon, pearl stasis, stasis, stasis chamber, chronostasis, player cannon, pig cannon, cannon, ftl, piston bolt, bolt, bibolt, hyperbolt, neural bolt, hexit, elytra launcher]
+      Exploits:
+        keywords: [exploit, glitch, exploits de minecraft]
+        children:
+          Update Suppression:
+            keywords: [update suppression, update suppressor, suppression, suppressor, suppress, supress, budline, bud line, bud chain, moveable bud, movable bud, suppressor arm, pfla]
+          Item Shadowing:
+            keywords: [item shadowing, item shadow, shadowing, shadow, shadow station, shadow unloader, sombra]
+          Light Suppression:
+            keywords: [light suppression, light suppressor, light suppressionless]
 
   Farms:
     keywords: [farm]
@@ -230,6 +256,16 @@ categories:
   Utility:
     keywords: [utility, furnace, furnace array, smelter, brewer, potion brewer, potion, chunk loader, chunkloader, mob switch, mobswitch, bat switch, batswitch, perimeter, nether hub, hub, beacon, enchanting, spawn proof, spawnproof, pociones, perimetral, encantamientos, utilidad]
     codes: [SP, CKL]
+
+  Map Art:
+    keywords: [map art, mapart, pixel art, pixelart, arte de mapa]
+    children:
+      Flat:
+        keywords: [flat map, flat mapart, flat map art, 2d mapart, carpet mapart, mapart plano]
+      Staircased:
+        keywords: [staircased, staircasing, staircase mapart, staircased mapart, 3d mapart, mapart escalonado]
+      Map Art Tools:
+        keywords: [mapart placer, map art placer, mapart printer, mapart machine, map art machine, carpet placer, mapart tool, map art tool]
 
   Decoration:
     keywords: [decoration]

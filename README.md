@@ -1,7 +1,7 @@
 # Schem Organizer
 
 Organiza automáticamente tus schematics de [Litematica](https://modrinth.com/mod/litematica)
-(`.schem` y `.litematic`) en subcarpetas de tu carpeta `schematics`, y **aprende de ti** con el tiempo.
+(`.litematic`, `.schem`, `.schematic` y `.nbt`) en subcarpetas de tu carpeta `schematics`, y **aprende de ti** con el tiempo.
 
 *English summary at the bottom.*
 
@@ -38,8 +38,8 @@ Está entrenado con más de 2.000 schems reales de carpetas de jugadores:
 - Ignora el ruido habitual de los nombres: `fix`, `temp`, `wip`, `.litematic.来自redenmc.com…`.
 
 Carpetas que **no toca nunca**: `schematics/sync` (ahí Syncmatica guarda las schems del
-servidor y las vuelve a descargar si faltan), las carpetas ocultas y las partidas guardadas
-(por ejemplo, las que descarga Reden).
+servidor y las vuelve a descargar si faltan), `schematics/reden-downloads` (las descargas del
+mod Reden), las carpetas ocultas y las partidas guardadas.
 
 Cada vez que se inicia (o con **Reescanear**) revisa la carpeta schematics:
 
@@ -153,6 +153,10 @@ categories:
   vayan pegados (`[storage, almacen, 仓库]`).
 - `auto: false` en una carpeta = el programa nunca la propone por su cuenta (es lo que lleva
   «Sin ordenar»). Tú sí puedes elegirla.
+- **Actualizaciones**: cuando una versión nueva del programa trae palabras clave, sinónimos o
+  carpetas nuevas en el árbol recomendado, se pasan solas a tu `categories.yaml` y te avisa.
+  Lo que escribiste tú no se toca, y las carpetas que borraste no vuelven. (Solo si tu árbol
+  salió del recomendado; si empezaste con uno vacío, no se toca nada.)
 - Si **renombras** una carpeta en el YAML, el programa te pregunta y la renombra en el disco.
   Si la **borras**, sus archivos pasan a la carpeta padre (nunca se borran archivos).
 
@@ -210,11 +214,12 @@ distribuyen con la licencia SIL Open Font License 1.1; sus textos están en esa 
 
 ## English summary
 
-Schem Organizer sorts your Litematica schematics (`.schem` / `.litematic`) into subfolders of your
+Schem Organizer sorts your Litematica schematics (`.litematic`, `.schem`, `.schematic`, `.nbt`) into subfolders of your
 `schematics` folder. Drop files on the window, give each one a short description (plus an optional
 folder), and it places them by keyword rules and synonyms (English, Spanish and common Chinese terms),
 tolerating one-letter typos and glued words, learning from every decision. It never touches
-`schematics/sync` (Syncmatica), hidden folders or world saves. When unsure, it shows its 3 best guesses and lets you add details, pick a folder or create
+`schematics/sync` (Syncmatica), `schematics/reden-downloads` (Reden), hidden folders or world saves.
+When unsure, it shows its 3 best guesses and lets you add details, pick a folder or create
 a new one. It is portable: everything is stored in a `data` folder next to the executable. It works
 fully offline, never renames files, copies files from outside `schematics` and moves files already
 inside it, keeps `categories.yaml` and the real folders in sync, and lets you undo any operation from

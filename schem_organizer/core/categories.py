@@ -17,6 +17,8 @@ from ruamel.yaml.error import YAMLError
 from ..paths import RESOURCES
 
 DEFAULT_FILE = RESOURCES / "default_categories.yaml"
+# el árbol recomendado de las versiones anteriores (perfiles creados con ellas)
+LEGACY_DEFAULT_FILE = RESOURCES / "legacy_defaults_v1.yaml"
 
 # Caracteres que Windows no permite en nombres de carpeta.
 INVALID_CHARS = set('<>:"/\\|?*')
@@ -231,6 +233,23 @@ class CategoryTree:
             level[parts[-1]] = node
         else:
             level[parts[-1]] = None
+
+    def set_list(self, path: str, key: str, items: list[str]):
+        """Cambia las keywords o los codes de una carpeta (conserva el estilo)."""
+        parts = path.split("/")
+        level = self._level(parts[:-1])
+        node = level[parts[-1]]
+        if node is None:
+            if not items:
+                return
+            node = level[parts[-1]] = CommentedMap()
+        if not items:
+            node.pop(key, None)
+        elif isinstance(node.get(key), list):
+            node[key][:] = list(items)
+        else:  # keywords primero, luego codes, luego el resto
+            pos = 0 if key == "keywords" else int("keywords" in node)
+            node.insert(pos, key, _flow_list(list(items)))
 
     def remove(self, path: str):
         """Quita la carpeta y todas sus subcarpetas del árbol."""

@@ -17,7 +17,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-SCHEM_EXTENSIONS = {".schem", ".litematic"}
+# Todo lo que abre Litematica: .litematic, .schem (Sponge/WorldEdit),
+# .schematic (MCEdit/Schematica) y .nbt (bloque de estructuras).
+SCHEM_EXTENSIONS = {".litematic", ".schem", ".schematic", ".nbt"}
 
 
 def is_schematic(path) -> bool:

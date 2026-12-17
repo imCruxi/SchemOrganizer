@@ -82,7 +82,7 @@
   "conflict.rename": "Renombrar",
   "conflict.skip": "Omitir",
   "conflict.invalid": "Ese nombre no es válido o ya existe.",
-  "import.ignored": "Se ignoraron estos archivos (solo se admiten .schem y .litematic):\n\n{names}",
+  "import.ignored": "Se ignoraron estos archivos (solo se admiten .litematic, .schem, .schematic y .nbt):\n\n{names}",
   "summary.file": "Archivo",
   "summary.destination": "Destino",
   "summary.skipped": "Omitido",
@@ -141,7 +141,7 @@
   "history.empty": "Todavía no hay operaciones.",
   "history.undo_btn": "Deshacer",
   "main.drop_title": "Suelta tus schems aquí",
-  "main.drop_sub": ".schem y .litematic · varios a la vez · cada uno con su descripción",
+  "main.drop_sub": ".litematic, .schem, .schematic, .nbt · varios a la vez · cada uno con su descripción",
   "main.recent": "Últimas colocadas",
   "main.folder_tab": "Carpeta",
   "main.in_folder": "En «{name}»",
@@ -243,5 +243,12 @@
   "sort.in_place": "Ya está en su sitio",
   "sort.rules_tip": "Las schems que ya están en una categoría solo se marcan solas si el destino es una subcarpeta más concreta. Si el programa cree que van en otro sitio, lo sugiere (en cursiva) sin marcarlas.",
   "sort.dup_same": "Es una copia idéntica (mismo contenido): puedes borrar una de las dos a mano.",
-  "history.quoted": "«{name}»"
+  "history.quoted": "«{name}»",
+  "defaults.updated": "Schem Organizer trae novedades para reconocer mejor tus schems y ya las pasé a tu lista de carpetas (categories.yaml):\n\n{details}\n\nNo se borró nada tuyo: lo que escribiste tú queda igual, y las carpetas que habías borrado no vuelven. Si algo no te sirve, puedes borrarlo.",
+  "defaults.dirs": "• Carpetas nuevas: {dirs}",
+  "defaults.keywords": "• {n} palabras clave nuevas",
+  "defaults.removed": "• {n} palabras clave del programa que cambiaron de carpeta o se quitaron",
+  "defaults.synonyms": "• {n} sinónimos nuevos",
+  "history.defaults": "Novedades del programa en tu lista de carpetas: {n} carpetas nuevas, {k} palabras clave y {s} sinónimos",
+  "history.defaults_tip": "Puedes editar o borrar lo que no quieras en categories.yaml."
 }

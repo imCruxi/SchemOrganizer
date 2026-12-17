@@ -16,8 +16,9 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import learning
-from .categories import CategoryTree, is_inside, name_of, parent_of, valid_folder_name
+from . import defaults, learning
+from .categories import (DEFAULT_FILE, LEGACY_DEFAULT_FILE, CategoryTree, is_inside, name_of,
+                         parent_of, valid_folder_name)
 from .classifier import Classifier, Result
 from .file_ops import (Resolver, is_inside_dir, place_file, rel, remove_empty_dirs,
                        sha1_file, is_junk, is_schematic)
@@ -71,7 +72,38 @@ class Organizer:
         for p in tree.paths():
             (org.root / p).mkdir(parents=True, exist_ok=True)
         org._save_snapshot()
+        if default_tree:  # para poder pasarle después lo nuevo del árbol recomendado
+            shutil.copyfile(DEFAULT_FILE, profile.dir / defaults.BASE_NAME)
+        else:
+            org.kb.set_meta("defaults", "off")
         return org
+
+    def update_defaults(self) -> "defaults.MergeReport | None":
+        """Si el árbol recomendado del programa cambió desde la última vez,
+        pasa lo nuevo a tu categories.yaml (ver core/defaults.py)."""
+        if self.kb.get_meta("defaults") == "off":
+            return None
+        base_file = self.profile.dir / defaults.BASE_NAME
+        current = DEFAULT_FILE.read_text(encoding="utf-8")
+        if base_file.exists():
+            base_text = base_file.read_text(encoding="utf-8")
+            if base_text == current:
+                return None
+        else:  # perfil de una versión anterior, que no guardaba la copia
+            base_text = LEGACY_DEFAULT_FILE.read_text(encoding="utf-8")
+        base = CategoryTree.load_text(base_file, base_text)
+        if not base_file.exists() and not defaults.is_based_on(self.tree, base):
+            self.kb.set_meta("defaults", "off")  # tu árbol no salió del recomendado
+            return None
+        new = CategoryTree.load_text(DEFAULT_FILE, current)
+        report = defaults.merge(self.tree, base, new)
+        if report:
+            self._commit_tree()
+            for p in report.added_dirs:
+                (self.root / p).mkdir(parents=True, exist_ok=True)
+            self.kb.add_history("defaults", report.as_dict())
+        base_file.write_text(current, encoding="utf-8")
+        return report
 
     def close(self):
         self.kb.close()
@@ -354,6 +386,8 @@ class Organizer:
             return sorting.undo(self, e)
         if e.kind == "cleanup":
             return False, "undo.err_cleanup"  # se deshace junto con su ordenación
+        if e.kind == "defaults":
+            return False, "undo.err_done"  # es solo un aviso
         p = e.payload
         if e.kind == "import" and p["action"] in ("copy", "move"):
             dst = self.root / p["dst"]

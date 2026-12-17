@@ -8,7 +8,7 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QDialog, QFileDialog
 
 from ..core import i18n
-from ..core.categories import CategoryFileError, ExternalEditError
+from ..core.categories import CategoryFileError, ExternalEditError, parent_of
 from ..core.i18n import tr
 from ..core.organizer import Organizer
 from ..core.scanner import list_disk
@@ -110,6 +110,31 @@ def first_steps(parent, org: Organizer, settings) -> str | None:
     return None
 
 
+def update_defaults(parent, org: Organizer):
+    """Pasa a tu categories.yaml lo nuevo del árbol recomendado (y avisa)."""
+    try:
+        report = org.update_defaults()
+    except ExternalEditError:
+        return  # lo editaste con el programa abierto: se intentará la próxima vez
+    except (OSError, CategoryFileError) as e:
+        warn(parent, tr("sync.error", error=str(e)))
+        return
+    if report:
+        info(parent, tr("defaults.updated", details=defaults_details(report.as_dict())))
+
+
+def defaults_details(p: dict) -> str:
+    lines = []
+    tops = [d for d in p["added_dirs"] if parent_of(d) not in p["added_dirs"]]
+    if tops:
+        lines.append(tr("defaults.dirs", dirs=", ".join(tr("history.quoted", name=d) for d in tops)))
+    for key, n in (("keywords", p["added_keywords"]), ("removed", p["removed_keywords"]),
+                   ("synonyms", p["added_synonyms"])):
+        if n:
+            lines.append(tr("defaults." + key, n=n))
+    return "\n".join(lines)
+
+
 def sync_folders(parent, org: Organizer):
     """Revisa los cambios de carpetas hechos fuera del programa."""
     resolver = lambda dst: ask_conflict(parent, dst)  # noqa: E731
@@ -168,6 +193,7 @@ def synchronize(parent, org: Organizer) -> list[Path]:
     clasificar ahora."""
     resolver = lambda dst: ask_conflict(parent, dst)  # noqa: E731
     org.purge_history()
+    update_defaults(parent, org)
     sync_folders(parent, org)
 
     progress = Progress(parent, tr("sync.scanning"))

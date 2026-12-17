@@ -82,7 +82,7 @@
   "conflict.rename": "Rename",
   "conflict.skip": "Skip",
   "conflict.invalid": "That name is invalid or already exists.",
-  "import.ignored": "These files were ignored (only .schem and .litematic are supported):\n\n{names}",
+  "import.ignored": "These files were ignored (only .litematic, .schem, .schematic and .nbt are supported):\n\n{names}",
   "summary.file": "File",
   "summary.destination": "Destination",
   "summary.skipped": "Skipped",
@@ -141,7 +141,7 @@
   "history.empty": "No operations yet.",
   "history.undo_btn": "Undo",
   "main.drop_title": "Drop your schematics here",
-  "main.drop_sub": ".schem and .litematic · several at once · each with its own description",
+  "main.drop_sub": ".litematic, .schem, .schematic, .nbt · several at once · each with its own description",
   "main.recent": "Recently placed",
   "main.folder_tab": "Folder",
   "main.in_folder": "In «{name}»",
@@ -243,5 +243,12 @@
   "sort.in_place": "Already in place",
   "sort.rules_tip": "Schems already in a category are only checked automatically if the destination is a more specific subfolder. If the program thinks they belong elsewhere, it suggests it (in italics) without checking them.",
   "sort.dup_same": "It's an identical copy (same content): you can delete one of them by hand.",
-  "history.quoted": "\"{name}\""
+  "history.quoted": "\"{name}\"",
+  "defaults.updated": "Schem Organizer brings improvements to recognize your schematics better, and I added them to your folder list (categories.yaml):\n\n{details}\n\nNothing of yours was deleted: what you wrote stays the same, and folders you had deleted don't come back. If something is not useful, you can delete it.",
+  "defaults.dirs": "• New folders: {dirs}",
+  "defaults.keywords": "• {n} new keywords",
+  "defaults.removed": "• {n} program keywords that moved to another folder or were dropped",
+  "defaults.synonyms": "• {n} new synonyms",
+  "history.defaults": "Program updates in your folder list: {n} new folders, {k} keywords and {s} synonyms",
+  "history.defaults_tip": "You can edit or delete whatever you don't want in categories.yaml."
 }

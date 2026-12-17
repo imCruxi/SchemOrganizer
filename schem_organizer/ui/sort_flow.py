@@ -614,7 +614,7 @@ class SortDialog(Dialog):
                 it.checked, it.touched = S.auto_checked(it, self.model.threshold), False
             self._changed()
         elif col == NAME:
-            # nunca se cambia la extensión (.schem / .litematic)
+            # nunca se cambia la extensión (.litematic, .schem…)
             ext = Path(it.name).suffix
             name = text or it.name
             if is_schematic(name):

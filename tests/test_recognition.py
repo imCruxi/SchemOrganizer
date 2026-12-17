@@ -90,16 +90,17 @@ def test_folder_hint_from_real_folders(org):
 # ------------------------------------------------------------------ disco
 def test_mod_folders_and_world_saves_are_left_alone(tmp_path):
     root = tmp_path / "schematics"
-    for rel in ["farm.litematic", "sync/server_thing.litematic",
-                "reden-downloads/a.litematic", "reden-downloads/World/level.dat",
-                "reden-downloads/World/region/r.0.0.mca", "reden-downloads/World/x.litematic",
+    for rel in ["farm.litematic", "old.schematic", "house.nbt", "notes.txt",
+                "sync/server_thing.litematic", "reden-downloads/a.litematic",
+                "downloads/a.schem", "downloads/World/level.dat",
+                "downloads/World/region/r.0.0.mca", "downloads/World/generated/x.nbt",
                 ".hidden/b.litematic"]:
         p = root / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(rel.encode())
     dirs, files = list_disk(root)
-    assert sorted(files) == ["farm.litematic", "reden-downloads/a.litematic"]
-    assert dirs == ["reden-downloads"]
+    assert sorted(files) == ["downloads/a.schem", "farm.litematic", "house.nbt", "old.schematic"]
+    assert dirs == ["downloads"]
     # una categoría "sync" en el YAML tampoco se crea ni se da por borrada
     assert detect_folder_changes(["sync", "Farms"], ["Farms"], ["sync", "Farms"]) == []
 

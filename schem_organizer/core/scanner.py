@@ -41,7 +41,8 @@ def key(path: str) -> str:
 # Carpetas que el programa NO toca (ni las ordena ni las vigila):
 #  - schematics/sync: ahí Syncmatica guarda las schems compartidas del servidor;
 #    si se mueven, el mod las vuelve a descargar (y quedan repetidas).
-MOD_FOLDERS = {"sync"}
+#  - schematics/reden-downloads: las descargas del mod Reden.
+MOD_FOLDERS = {"sync", "reden-downloads"}
 #  - las partidas guardadas (las trae, por ejemplo, Reden con sus descargas)
 WORLD_MARKERS = {"level.dat", "level.dat_old"}
 
