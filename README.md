@@ -24,6 +24,23 @@ Organiza automáticamente tus schematics de [Litematica](https://modrinth.com/mo
   para reconocer un archivo si cambia de lugar.
 - Funciona **100 % sin internet**.
 
+### Cómo reconoce los nombres
+
+Está entrenado con más de 2.000 schems reales de carpetas de jugadores:
+
+- Separa nombres pegados: `IronFarm_v2`, `XianyuMISv2`, `tntmobfarm` → *tnt mob farm*.
+  Los códigos de catálogo (`BS002`, `CKL001`) se mantienen juntos.
+- Tolera erratas de una letra: `Famr`, `Furnance`, `Overwrold`, `Dupper`.
+- Entiende inglés, español y los términos más comunes en **chino** (`大宗`, `猪人塔`, `打包机`…).
+- Palabras como *nether*, *overworld*, *side*, *main* o *module* solo cuentan como contexto:
+  `100k Nether Side` no basta para decidir.
+- Las frases pesan más que las palabras sueltas: `box sorter` va a Box Sorter, no a Item Sorter.
+- Ignora el ruido habitual de los nombres: `fix`, `temp`, `wip`, `.litematic.来自redenmc.com…`.
+
+Carpetas que **no toca nunca**: `schematics/sync` (ahí Syncmatica guarda las schems del
+servidor y las vuelve a descargar si faltan), las carpetas ocultas y las partidas guardadas
+(por ejemplo, las que descarga Reden).
+
 Cada vez que se inicia (o con **Reescanear**) revisa la carpeta schematics:
 
 - **Carpetas** renombradas, movidas, creadas o borradas, en el disco o en `categories.yaml`.
@@ -55,8 +72,9 @@ después puedes hacerlo cuando quieras con el botón **Ordenar existentes**.
    - Sin marcar y ya dentro de una categoría → se quedan. Las ya ordenadas solo se marcan
      solas si el destino es una subcarpeta más concreta; si el programa cree que van en
      otro sitio, lo sugiere en cursiva sin marcarlas.
-   - Las carpetas viejas que quedan **vacías se borran** (se avisa en el historial). Las que
-     aún tienen otros archivos (ej: un `.txt`) se dejan y no se pregunta por ellas.
+   - Las carpetas viejas que quedan **vacías se borran** (se avisa en el historial); los
+     `.DS_Store`, `Thumbs.db` y `desktop.ini` cuentan como vacío. Las que aún tienen otros
+     archivos (ej: un `.txt`) se dejan y no se pregunta por ellas.
    - Aprende solo de lo que **tú** decidiste (destino elegido o descripción escrita).
    - Todo queda como **una sola operación** del historial: se puede deshacer entera
      (vuelven los archivos, las carpetas borradas y se olvida lo aprendido).
@@ -131,6 +149,8 @@ categories:
 
 - El nombre de la carpeta también cuenta como palabra clave.
 - Mayúsculas, tildes, plurales simples y el orden de las palabras no importan.
+- Los sinónimos pueden llevar términos en chino o japonés: se buscan dentro del nombre aunque
+  vayan pegados (`[storage, almacen, 仓库]`).
 - `auto: false` en una carpeta = el programa nunca la propone por su cuenta (es lo que lleva
   «Sin ordenar»). Tú sí puedes elegirla.
 - Si **renombras** una carpeta en el YAML, el programa te pregunta y la renombra en el disco.
@@ -192,8 +212,9 @@ distribuyen con la licencia SIL Open Font License 1.1; sus textos están en esa 
 
 Schem Organizer sorts your Litematica schematics (`.schem` / `.litematic`) into subfolders of your
 `schematics` folder. Drop files on the window, give each one a short description (plus an optional
-folder), and it places them by keyword rules and synonyms (English and Spanish), learning from every
-decision. When unsure, it shows its 3 best guesses and lets you add details, pick a folder or create
+folder), and it places them by keyword rules and synonyms (English, Spanish and common Chinese terms),
+tolerating one-letter typos and glued words, learning from every decision. It never touches
+`schematics/sync` (Syncmatica), hidden folders or world saves. When unsure, it shows its 3 best guesses and lets you add details, pick a folder or create
 a new one. It is portable: everything is stored in a `data` folder next to the executable. It works
 fully offline, never renames files, copies files from outside `schematics` and moves files already
 inside it, keeps `categories.yaml` and the real folders in sync, and lets you undo any operation from

@@ -20,7 +20,7 @@ from . import learning
 from .categories import CategoryTree, is_inside, name_of, parent_of, valid_folder_name
 from .classifier import Classifier, Result
 from .file_ops import (Resolver, is_inside_dir, place_file, rel, remove_empty_dirs,
-                       sha1_file, is_schematic)
+                       sha1_file, is_junk, is_schematic)
 from .knowledge import FileRec, Knowledge
 from .profiles import Profile
 from .scanner import (FileChange, FolderChange, case_mismatches, detect_file_changes,
@@ -246,6 +246,8 @@ class Organizer:
         folder = self.root / path
         parent = folder.parent
         for f in sorted(p for p in folder.rglob("*") if p.is_file()):
+            if is_junk(f.name):
+                continue  # se borra junto con la carpeta
             old_rel = rel(f, self.root)
             placed = place_file(f, parent, "move", resolver, self.profile.backups_dir)
             if placed and is_schematic(f):

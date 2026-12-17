@@ -34,6 +34,14 @@ W_LEARN_NAME = 0.5    # palabra de nombre de archivo aprendida
 PHRASE_BONUS = 0.5    # extra por cada palabra adicional en una frase ("box sorter")
 MIN_EVIDENCE = 3.0    # puntos mínimos para tener confianza total
 MIN_UNEXPLAINED = 2   # palabras nuevas necesarias para sugerir una subcarpeta
+WEAK = 0.3            # factor de las palabras de contexto (ver WEAK_WORDS)
+
+# Palabras de CONTEXTO: aparecen en muchísimos nombres técnicos ("nether side",
+# "end station", "block pusher", "main storage") y por sí solas no dicen de
+# qué es la schem. Cuentan poco (WEAK) aunque sean el nombre de una carpeta;
+# dentro de una frase ("nether mob", "end stone") cuentan normal.
+WEAK_WORDS = ["nether", "overworld", "ow", "end", "side", "block", "main", "input",
+              "module", "part", "parte", "modulo", "system", "sistema"]
 
 
 @dataclass
@@ -79,6 +87,16 @@ class Classifier:
         self.phrases: dict[str, list[list[frozenset]]] = {}
         self.codes: dict[str, set[str]] = {}
         self.vocabulary: set[str] = set()  # todas las palabras que conoce el árbol
+        # vocabulario para corregir erratas y separar palabras pegadas
+        raw, solo = set(), set()
+        for p in tree.paths():
+            for kw in [name_of(p)] + self.tree.keywords(p):
+                ws = T.words(kw)
+                raw.update(ws)
+                if len(ws) == 1:  # palabra clave de una sola palabra
+                    solo.update(ws)
+        self.norm.set_vocabulary(raw, solo)
+        self.weak = set().union(*(self.norm.token(w) for w in WEAK_WORDS))
         for p in self.paths:
             phrases = []
             for kw in [name_of(p)] + self.tree.keywords(p):
@@ -93,12 +111,23 @@ class Classifier:
 
     # ------------------------------------------------------------------
     def _keyword_score(self, tokens, weight) -> dict[str, float]:
-        scores = {}
+        # todas las frases que aparecen, con sus posiciones
+        found = []
         for p, phrases in self.phrases.items():
-            s = sum(weight * (1 + PHRASE_BONUS * (len(ph) - 1))
-                    for ph in phrases if T.contains_all(tokens, ph))
-            if s:
-                scores[p] = s
+            for ph in phrases:
+                pos = T.match_positions(tokens, ph)
+                if pos is not None:
+                    found.append((len(ph), p, ph, set(pos)))
+        # una palabra ya explicada por una frase más larga de OTRA rama no cuenta:
+        # "box sorter" (Box Sorter) se lleva "sorter", que ya no suma en Item Sorter
+        found.sort(key=lambda f: -f[0])
+        scores = {}
+        for n, p, ph, pos in found:
+            if any(m > n and pos <= mpos and not (is_inside(p, mp) or is_inside(mp, p))
+                   for m, mp, _ph, mpos in found):
+                continue
+            s = weight * (1 + PHRASE_BONUS * (n - 1)) * (WEAK if n == 1 and ph[0] & self.weak else 1)
+            scores[p] = scores.get(p, 0) + s
         return scores
 
     def _code_score(self, words) -> dict[str, float]:

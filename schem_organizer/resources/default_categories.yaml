@@ -28,149 +28,207 @@
 # =============================================================================
 
 synonyms:
-  - [farm, granja]
+  - [farm, granja, 农场, 刷]
   - [door, puerta]
-  - [sorter, clasificador, ordenador]
-  - [loader, cargador]
-  - [unloader, descargador]
-  - [wall, pared, muro]
+  - [sorter, clasificador, ordenador, 分类机, 分类]
+  - [loader, cargador, 打包机, 打包]
+  - [unloader, descargador, 卸盒]
+  - [splitter, divisor, 分流]
+  - [crafter, autocrafter, 合成器, 合成站, 合成]
+  - [wall, pared, muro, mural]
   - [floor, suelo, piso]
-  - [ceiling, techo]
-  - [house, casa, hogar]
-  - [tree, arbol]
+  - [ceiling, techo, roof, tejado]
+  - [house, casa, hogar, casita]
+  - [tree, arbol, 树场]
   - [elevator, ascensor, elevador, lift]
-  - [box, shulker, caja]
-  - [storage, almacenamiento, almacen]
+  - [box, shulker, caja, 潜影盒, 盒子, 潜影贝]
+  - [storage, almacenamiento, almacen, 仓库, 存储]
+  - [bulk, 大宗]
   - [chest, cofre]
-  - [clock, reloj]
+  - [clock, reloj, timer]
   - [ice, hielo]
-  - [furnace, horno]
-  - [decoration, decoracion, deco]
+  - [furnace, horno, 熔炉]
+  - [decoration, decoracion, deco, decorativo, decorada, decorado]
   - [machine, maquina]
   - [entrance, entrada]
   - [hidden, oculta, oculto, secreta, secreto, secret]
-  - [iron, hierro]
+  - [iron, hierro, 刷铁]
   - [gold, oro]
-  - [villager, aldeano]
+  - [villager, aldeano, 村民]
+  - [trading, tradeo, comercio, 交易]
   - [furniture, mueble]
   - [garden, jardin]
   - [statue, estatua]
   - [tower, torre]
   - [bridge, puente]
   - [castle, castillo]
-  - [build, construccion]
+  - [church, iglesia, 教堂]
+  - [cathedral, catedral]
+  - [temple, templo]
+  - [library, biblioteca]
+  - [market, mercado]
+  - [dock, muelle]
+  - [ship, barco, nave]
+  - [airplane, avion, avioneta, plane]
+  - [helicopter, helicoptero]
+  - [build, construccion, edificio]
   - [structure, estructura]
+  - [island, isla]
   - [transport, transporte]
   - [crop, cultivo]
-  - [stone, piedra]
+  - [stone, piedra, 石材, 刷石]
+  - [concrete, cemento, concreto, hormigon, 混凝土]
+  - [guardian, guardianes, 守卫者, 鱼塔]
+  - [piglin, pigman, 猪灵, 猪人]
+  - [bartering, 猪灵交易]
+  - [wither, 凋零]
+  - [skeleton, esqueleto, 骷髅]
+  - [slime, 史莱姆]
+  - [witch, bruja, 女巫]
+  - [spider, arana, 蜘蛛]
+  - [creeper, 苦力怕]
+  - [zombie, zombi]
+  - [looting, saqueo, 掠夺]
+  - [killing, kill, 处死]
+  - [xp, exp, experiencia]
+  - [honey, miel, 蜜块, 蜂蜜]
+  - [bee, abeja]
+  - [wool, lana, 羊毛]
+  - [froglight, 蛙明灯, 哇明灯]
+  - [trencher, 炸沟机]
+  - [mangrove, manglar, 红树]
+  - [chorus, 紫颂]
+  - [cherry, cerezo, sakura, 樱花]
+  - [beacon, baliza, 信标]
+  - [fungus, hongo, 菌]
+  - [bamboo, bambu, 竹]
+  - [pumpkin, calabaza, 南瓜]
+  - [melon, sandia, 西瓜]
+  - [kelp, alga, algas, 海带]
+  - [wheat, trigo, 小麦]
+  - [carrot, zanahoria, 胡萝卜]
+  - [potato, papa, patata, 马铃薯]
+  - [cactus, 仙人掌]
+  - [moss, musgo, 苔藓]
+  - [bonemeal, 骨粉]
+  - [vine, enredadera, 藤蔓]
+  - [sugarcane, 甘蔗]
+  - [leaves, hojas, leaf]
+  - [wood, madera]
+  - [sand, 刷沙]
+  - [perimeter, perimetro]
+  - [pearl, perla]
+  - [cannon, canon]
+  - [launcher, lanzador]
+  - [sponge, esponja]
 
 categories:
   Redstone:
-    keywords: [redstone]
+    keywords: [redstone, piedraroja]
     children:
       Storage:
-        keywords: [storage system]
+        keywords: [storage system, storage tech, sorting system]
         children:
           Full Systems:
-            keywords: [farm storage, main storage, mis storage, digsort, full storage, large storage]
+            keywords: [main storage, mis, cmis, yamis, noobmis, cartmis, digsort, digsorter, dig sort, full storage, large storage, all item storage, request manager, item call]
             codes: [FS, MIS, LS]
           Chest Hall:
             keywords: [chest hall, bulk hall, mixed hall, display hall, sala de cofres]
             codes: [CH, BH, MH]
           Player Input:
-            keywords: [player input, input, ender chest input]
+            keywords: [player input, ender chest input, storage input, input system, chest in floor, in floor input]
             codes: [PI]
           Item Sorter:
-            keywords: [item sorter, item filter, multi item filter, mif, ssi, filter, filtro, sorter de items]
+            keywords: [item sorter, sorter, multi item sorter, item filter, multi item filter, mif, ssi, filter, filtro, sorter de items]
             codes: [MF, OIP]
           High Speed Sorting:
-            keywords: [high speed sorter, high speed sorting, stack separation, stack separator, cart filter]
+            keywords: [high speed sorter, high speed sorting, stack separation, stack separator, stacksep, cart filter, cart sorter]
             codes: [HS]
           Unstackable Sorter:
-            keywords: [unstackable sorter, unstackable, no apilables]
+            keywords: [unstackable sorter, unstackable, unstack, no apilables]
             codes: [US]
           Variable Sorting:
-            keywords: [cycvar, svar, variable sorter, variable sorting, splitter, temp storage, grouper, ideal splitter]
+            keywords: [var, cart var, svar, cycvar, var loader, variable loader, variable sorter, variable sorting, splitter, grouper, ideal splitter, paralleliser, parallelizer, box merger]
             codes: [VIP, VBS]
           Box Loader:
-            keywords: [box loader, filter loader, accessible loader, mixed loader]
+            keywords: [loader, box loader, shulker loader, filter loader, accessible loader, mixed loader, kit maker, kitbox, box maker, compactor loader]
             codes: [FL, ML, AL, OL]
           Box Unloader:
-            keywords: [box unloader, parallel unloader, ssu]
+            keywords: [unloader, box unloader, shulker unloader, parallel unloader, ssu, yeeter, box yeeter]
             codes: [BU, PU, SSU]
           Box Sorter:
-            keywords: [box sorter, whitelister, fill level sorter]
+            keywords: [box sorter, whitelister, box whitelister, fill level sorter]
             codes: [BS, FLS, BW, OBP]
           Box Display:
-            keywords: [box display, display, top display, bottom display]
+            keywords: [box display, display, shulker display, smart display, top display, bottom display]
             codes: [TD, BD, OD]
           Bulk Storage:
-            keywords: [bulk, bulk storage, bulk slice, almacenamiento masivo]
+            keywords: [bulk, bulk storage, bulk slice, farm bulk, quad bulk, multi slice bulk, concrete storage, almacenamiento masivo]
           Crafting:
-            keywords: [autocrafter, crafter, compactor, mass crafter, crafting, autocrafteo]
-            codes: [AC]
+            keywords: [crafter, crafting, crafting station, crafting system, crafting factory, compactor, compacter, mass crafter, masscrafter, uncrafter, redstone factory, rocket crafter, rocket factory, autocrafteo]
+            codes: [AC, ACC, ACS]
       Slimestone:
         keywords: [slimestone, slime block]
         children:
           Flying Machines:
-            keywords: [flying machine, fly machine, flier, maquina voladora]
+            keywords: [flying machine, fly machine, flier, placer, floor placer, maquina voladora]
           Tunnel Bores:
-            keywords: [tunnel bore, tunnel, trencher, quarry, tunel, excavadora]
+            keywords: [tunnel bore, tunnel, trencher, trench, trenchless, quarry, kelp proof, tunel, excavadora]
           World Eaters:
-            keywords: [world eater, liquid sweeper, sweeper, come mundos]
+            keywords: [world eater, eater, sweeper, liquid sweeper, roof placer, qswe, ssnwe, come mundos]
           Bedrock Breakers:
-            keywords: [bedrock breaker, bedrock, romper bedrock]
+            keywords: [bedrock breaker, bedrock, bb, overhead, loop breaker, romper bedrock]
       Buildstone:
         keywords: [buildstone]
         children:
           Doors:
-            keywords: [door, piston door, puerta de pistones]
+            keywords: [door, piston door, spiral door, flush door, puerta de pistones]
           Hidden Entrances:
-            keywords: [hidden entrance, hidden door]
+            keywords: [hidden entrance, hidden door, secret door, trapdoor, trampilla]
           Elevators:
             keywords: [elevator]
       Logic:
-        keywords: [logic, clock, counter, memory, logic gate, comparator, contador, memoria, compuerta, logica]
+        keywords: [logic, clock, counter, memory, logic gate, comparator, decoder, encoder, serializer, deserializer, demux, floppy, rom, ram, disk drive, code box, codebox, binary, hex, bit, selector, contador, memoria, compuerta, logica]
         codes: [CC, LC]
       Transport:
         keywords: [ice road, highway]
         children:
           Item Transport:
-            keywords: [item transport, aligner, batcher, water stream, item stream, dropper line, auto dropper, transporte de items]
+            keywords: [item transport, aligner, item aligner, batcher, water stream, waterstream, item stream, dropper line, instant dropper, auto dropper, transporte de items]
             codes: [AB, WT, DT, NT]
           Cart Tech:
             keywords: [minecart, cart, rail, rail line, vagoneta, riel, cart tech]
             codes: [CT]
           Entity Transport:
-            keywords: [pearl cannon, pearl stasis, stasis, player cannon, piston bolt, entity transport]
+            keywords: [entity transport, pearl cannon, pearl stasis, stasis, stasis chamber, chronostasis, player cannon, pig cannon, cannon, ftl, piston bolt, bolt, bibolt, hyperbolt, neural bolt, hexit, elytra launcher]
 
   Farms:
     keywords: [farm]
     children:
       Mob:
-        keywords: [mob farm, mob, mobs, monster]
+        keywords: [mob farm, mob, mobs, monster, killing chamber, kill chamber, kc, looting, despawn looting, tnt looting, xp farm, xp, wither cage, wither]
         children:
           Overworld:
-            keywords: [overworld, creeper, zombie, skeleton, spider, witch, guardian, drowned, phantom, raid, raid farm, slime farm, warden, sculk, cobweb, xp farm, general mob farm, esqueleto, arana, bruja]
+            keywords: [overworld, creeper, zombie, skeleton, spider, witch, guardian, elder guardian, sponge, drowned, phantom, pillager, raid, raid farm, outpost, slime, slime farm, warden, sculk, cobweb, general mob farm]
           Nether:
-            keywords: [nether mob, blaze, wither skeleton, magma cube, wither rose, hoglin, ghast, piglin, bartering, gold farm, wither killer, froglight, fortress]
+            keywords: [nether mob, blaze, wither skeleton, wither skull, skull, magma, magma cube, wither rose, hoglin, ghast, piglin, zombie piglin, bartering, barter, gold farm, gold, wither killer, froglight, fortress, strider]
           End:
-            keywords: [end farm, enderman, ender dragon, shulker farm, endermite]
+            keywords: [enderman, endermen, ender dragon, shulker farm, endermite]
       Animal:
-        keywords: [animal, breeder, chicken, cow, sheep, wool, bee, honey, honeycomb, turtle, squid, glow squid, fishing, cat, armadillo, gallina, pollo, vaca, oveja, lana, abeja, miel, tortuga, pesca]
+        keywords: [animal, breeder, chicken, cow, sheep, wool, bee, honey, honeycomb, turtle, squid, glow squid, fishing, fish, cat, armadillo, llama, horse, frog, gallina, pollo, vaca, oveja, tortuga, pesca]
       Villager:
-        keywords: [villager, trading hall, trading, iron, iron farm, iron golem, villager breeder, hero of the village, tradeo]
+        keywords: [villager, trading hall, trading, trader, void trading, iron, iron farm, iron golem, golem, villager breeder, hero of the village, heroe, librarian]
       Crop:
-        keywords: [crop, sugar cane, sugarcane, bamboo, kelp, pumpkin, melon, cactus, nether wart, wheat, carrot, potato, berries, vines, chorus, dripleaf, bone meal, cana de azucar, bambu, calabaza, sandia, verruga]
+        keywords: [crop, sugar cane, sugarcane, cane, bamboo, kelp, pumpkin, melon, cactus, nether wart, wart, wheat, carrot, potato, berries, vine, chorus, dripleaf, bone meal, bonemeal, moss, glow lichen, lichen, sea pickle, pickle, coral, flower, cana de azucar, verruga, pepino de mar]
       Tree:
-        keywords: [tree, tree farm, wood, log, fungus, mushroom, leaves, nether tree, madera, hongo]
+        keywords: [tree, tree farm, wood, log, fungus, mushroom, leaves, nether tree, spruce, oak, dark oak, birch, jungle, acacia, mangrove, cherry, pale oak, warped, crimson, utf, ntf]
       Block:
-        keywords: [cobble, cobblestone, stone, basalt, obsidian, ice, snow, concrete, clay, mud, dirt, end stone, dripstone, basalto, obsidiana, nieve, cemento, arcilla, barro, tierra]
+        keywords: [cobble, cobblestone, stone, basalt, obsidian, obi, obsi, ice, snow, concrete, concrete factory, concrete selector, concretera, clay, mud, dirt, end stone, dripstone, deepslate, tuff, copper, sand, gravel, blackstone, lava, basalto, obsidiana, nieve, arcilla, barro, tierra, cobre]
       Duper:
-        keywords: [duper, tnt duper, carpet duper, rail duper, gravity block duper, sand duper, dupeador, duplicador]
+        keywords: [duper, dupe, tnt duper, carpet duper, rail duper, gravity duper, gravity block duper, sand duper, concrete duper, dripstone duper, scaffolding duper, string duper, tripwire duper, dragon egg duper, dupeador, duplicador]
 
   Utility:
-    keywords: [utility, furnace array, smelter, brewer, potion brewer, chunk loader, mob switch, perimeter, nether hub, hub, beacon, enchanting, pociones, perimetral, encantamientos, utilidad]
+    keywords: [utility, furnace, furnace array, smelter, brewer, potion brewer, potion, chunk loader, chunkloader, mob switch, mobswitch, bat switch, batswitch, perimeter, nether hub, hub, beacon, enchanting, spawn proof, spawnproof, pociones, perimetral, encantamientos, utilidad]
     codes: [SP, CKL]
 
   Decoration:
@@ -181,18 +239,18 @@ categories:
       Floor:
         keywords: [floor]
       Ceiling:
-        keywords: [ceiling, roof]
+        keywords: [ceiling]
       Furniture:
         keywords: [furniture, table, chair, mesa, silla]
       Exterior:
         keywords: [exterior, garden, custom tree, statue, fountain, fuente]
 
   Builds:
-    keywords: [build]
+    keywords: [build, island]
     children:
       Houses:
-        keywords: [house, home]
+        keywords: [house, home, mansion, cabin, hut, cottage, villa]
       Bases:
-        keywords: [base]
+        keywords: [base, bunker]
       Structures:
-        keywords: [structure, tower, castle, bridge]
+        keywords: [structure, tower, castle, bridge, church, cathedral, temple, mausoleum, pagoda, library, lobby, mall, market, shop, tienda, puesto, dock, pier, ruins, ruinas, cemetery, cementerio, barn, granero, stable, establo, lighthouse, ship, airplane, helicopter, jet, palace, palacio, academy, theater, teatro, bathhouse, cuartel, city, ciudad]

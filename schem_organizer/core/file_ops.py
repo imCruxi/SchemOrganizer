@@ -91,10 +91,30 @@ def place_file(src: Path, dst_dir: Path, mode: str, resolver: Resolver,
     return Placed(dst, backup)
 
 
+# Archivos que crea el sistema por su cuenta (Mac, Windows). Una carpeta que
+# sólo tiene esto está vacía a efectos prácticos.
+JUNK_FILES = {".ds_store", "thumbs.db", "desktop.ini"}
+
+
+def is_junk(name: str) -> bool:
+    return name.casefold() in JUNK_FILES or name.startswith("._")
+
+
+def remove_dir_if_empty(folder: Path) -> bool:
+    """Borra la carpeta si está vacía (o sólo tiene basura del sistema).
+    Nunca borra nada más."""
+    try:
+        entries = list(os.scandir(folder))
+        if entries and all(e.is_file() and is_junk(e.name) for e in entries):
+            for e in entries:
+                os.remove(e.path)
+        os.rmdir(folder)
+        return True
+    except OSError:
+        return False  # no está vacía (o ya no existe)
+
+
 def remove_empty_dirs(folder: Path):
     """Borra carpetas vacías (de abajo hacia arriba). Nunca borra archivos."""
     for dirpath, _dirs, _files in sorted(os.walk(folder), key=lambda t: -len(t[0])):
-        try:
-            os.rmdir(dirpath)
-        except OSError:
-            pass  # no está vacía
+        remove_dir_if_empty(Path(dirpath))

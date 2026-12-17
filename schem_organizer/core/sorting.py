@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .categories import is_inside, name_of, parent_of
-from .file_ops import sha1_file
+from .file_ops import remove_dir_if_empty, sha1_file
 from .knowledge import FileRec
 from .scanner import key, list_disk
 
@@ -291,11 +291,8 @@ def apply(org, items: list[PlanItem], unsorted_name: str, progress=None) -> Appl
     for d in sorted(dirs_before, key=lambda p: -p.count("/")):
         if d in categories or any(is_inside(c, d) for c in categories):
             continue
-        try:
-            os.rmdir(root / d)
+        if remove_dir_if_empty(root / d):
             res.removed_dirs.append(d)
-        except OSError:
-            pass  # no está vacía (o ya no existe)
 
     # 5) historial: una sola operación + un aviso de las carpetas borradas
     res.history_id = org.kb.add_history("sort", {

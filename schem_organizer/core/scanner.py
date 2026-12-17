@@ -38,13 +38,34 @@ def key(path: str) -> str:
 
 
 # ======================================================================= disco
+# Carpetas que el programa NO toca (ni las ordena ni las vigila):
+#  - schematics/sync: ahí Syncmatica guarda las schems compartidas del servidor;
+#    si se mueven, el mod las vuelve a descargar (y quedan repetidas).
+MOD_FOLDERS = {"sync"}
+#  - las partidas guardadas (las trae, por ejemplo, Reden con sus descargas)
+WORLD_MARKERS = {"level.dat", "level.dat_old"}
+
+
+def ignored_dir(rel_path: str) -> bool:
+    """¿Está esta carpeta (ruta relativa) fuera del alcance del programa?"""
+    first = rel_path.split("/", 1)[0]
+    return first.casefold() in MOD_FOLDERS or any(p.startswith(".") for p in rel_path.split("/"))
+
+
 def list_disk(root: Path) -> tuple[list[str], dict[str, os.stat_result]]:
-    """Todas las carpetas y todas las schems dentro de schematics."""
+    """Todas las carpetas y todas las schems dentro de schematics (menos las
+    carpetas de mods, las ocultas y las partidas guardadas)."""
     dirs, files = [], {}
     root = Path(root)
     for dirpath, dirnames, filenames in os.walk(root):
-        dirnames.sort()
         base = Path(dirpath)
+        here = base.relative_to(root).as_posix() if base != root else ""
+        if here and WORLD_MARKERS & {f.casefold() for f in filenames}:
+            dirs.remove(here)  # es una partida guardada: ni ella ni lo de dentro
+            dirnames.clear()
+            continue
+        dirnames[:] = sorted(d for d in dirnames
+                             if not ignored_dir(f"{here}/{d}" if here else d))
         for d in dirnames:
             dirs.append((base / d).relative_to(root).as_posix())
         for f in filenames:
@@ -77,7 +98,7 @@ def case_mismatches(yaml_paths, disk_dirs) -> list[tuple[str, str]]:
 
 
 def detect_folder_changes(yaml_paths, disk_dirs, snapshot_paths) -> list[FolderChange]:
-    Y = {key(p): p for p in yaml_paths}
+    Y = {key(p): p for p in yaml_paths if not ignored_dir(p)}
     D = {key(p): p for p in disk_dirs}
     S = {key(p) for p in snapshot_paths}
     yaml_only = set(Y) - set(D)
